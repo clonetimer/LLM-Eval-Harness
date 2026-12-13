@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from .agent_trace import AgentTrace, normalize_tool_events, score_trace
 from .audit import ItemAudit, content_hash
 
 
@@ -41,4 +42,63 @@ def gold_exact_scorer():
             )
         return score
 
-    return gold_exact()
+    return gold_exact_scorer_factory(gold_exact)
+
+
+def agent_task_scorer():
+    """Create an Inspect scorer for environment-verified Agent task outcomes.
+
+    Sample metadata must contain:
+      - tool_events: ordered tool events with tool_name/status/arguments/result
+      - task_success: environment-verified boolean, not the agent's self-report
+    """
+    try:
+        from inspect_ai.scorer import Score, mean, scorer, stderr
+    except ImportError as exc:  # pragma: no cover - exercised in minimal installs
+        raise RuntimeError("Install the 'inspect' extra to use Inspect AI adapters") from exc
+
+    @scorer(metrics=[mean(), stderr()])
+    def agent_task():
+        async def score(state: Any, target: Any) -> Score:
+            metadata = getattr(state, "metadata", {}) or {}
+            task_success = metadata.get("task_success")
+            if not isinstance(task_success, bool):
+                return Score.unscored(
+                    reason="missing_environment_task_outcome",
+                    explanation="Agent task scoring requires an environment-verified task_success boolean.",
+                )
+
+            events = normalize_tool_events(metadata.get("tool_events", []))
+            trace = AgentTrace(
+                task_id=str(getattr(state, "sample_id", "unknown")),
+                events=events,
+                final_answer=state.output.completion,
+                task_success=task_success,
+            )
+            trace_metrics = score_trace(trace)
+            audit = ItemAudit(
+                case_id=str(getattr(state, "sample_id", "unknown")),
+                model=str(getattr(state, "model", "inspect-model")),
+                input_text=str(getattr(state, "input_text", "")),
+                output=state.output.completion,
+                rubric_version="agent-task/1",
+                scorer_version="inspect-agent-task/1",
+                status="scored",
+                score=1.0 if task_success else 0.0,
+                rationale="Task outcome is supplied by the evaluation environment, not self-reported by the agent.",
+                metadata={"trace_metrics": trace_metrics, "tool_events": metadata.get("tool_events", [])},
+            )
+            return Score(
+                value=audit.score,
+                answer=state.output.completion,
+                explanation=audit.rationale,
+                metadata=audit.to_dict(),
+            )
+        return score
+
+    return agent_task()
+
+
+def gold_exact_scorer_factory(decorator):
+    """Call the current Inspect scorer decorator without depending on its wrapper shape."""
+    return decorator()
