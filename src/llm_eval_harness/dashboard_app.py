@@ -140,5 +140,39 @@ with right:
     st.write(list(item.evidence) or "(no evidence spans recorded)")
     st.json(item.metadata)
 
+st.subheader("Agent trajectory")
+tool_events = item.metadata.get("tool_events", [])
+if tool_events:
+    trajectory = pd.DataFrame([{
+        "index": event.get("index", index),
+        "tool": event.get("tool_name", ""),
+        "status": event.get("status", "unknown"),
+        "arguments": json.dumps(event.get("arguments", {}), ensure_ascii=False),
+        "result": event.get("result", ""),
+    } for index, event in enumerate(tool_events)])
+    st.dataframe(trajectory, use_container_width=True, hide_index=True)
+else:
+    st.caption("No tool-call trajectory is attached to this item.")
+
+policy_metrics = item.metadata.get("trace_policy_metrics")
+if policy_metrics is not None:
+    st.markdown("**Tool-use policy assessment**")
+    if policy_metrics.get("policy_compliant"):
+        st.success("Trajectory policy: PASS")
+    else:
+        st.warning("Trajectory policy: " + ", ".join(policy_metrics.get("violations", [])))
+    st.json(policy_metrics)
+
 csv = table.to_csv(index=False).encode("utf-8")
 st.download_button("Download filtered audit CSV", csv, "audit-filtered.csv", "text/csv")
+
+jsonl = "\\n".join(
+    json.dumps(row.to_dict(), ensure_ascii=False, sort_keys=True)
+    for row in filtered
+) + "\\n"
+st.download_button(
+    "Download filtered audit JSONL",
+    jsonl.encode("utf-8"),
+    "audit-filtered.jsonl",
+    "application/x-ndjson",
+)
