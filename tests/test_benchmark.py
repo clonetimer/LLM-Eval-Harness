@@ -43,14 +43,15 @@ def test_dataset_manifest_rejects_duplicate_item_ids():
 
 
 def test_run_manifest_json_parser_is_strict():
+    import json
     from dataclasses import asdict
 
     from llm_eval_harness.benchmark import run_manifest_from_dict
 
     original = make_run()
-    restored = run_manifest_from_dict(asdict(original))
+    payload = json.loads(json.dumps(asdict(original)))
+    restored = run_manifest_from_dict(payload)
     assert restored == original
-    payload = asdict(original)
     payload["untracked_override"] = True
     with pytest.raises(ValueError, match="unknown fields"):
         run_manifest_from_dict(payload)
