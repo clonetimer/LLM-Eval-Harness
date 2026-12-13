@@ -2,9 +2,12 @@ import asyncio
 import json
 
 import httpx
+import pytest
 
 from llm_eval_harness.judges import JudgeRequest
 from llm_eval_harness.providers import OpenAICompatibleJudgeBackend
+
+pytestmark = pytest.mark.providers
 
 
 def test_openai_compatible_judge_backend_uses_structured_request():
