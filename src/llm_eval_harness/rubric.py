@@ -1,8 +1,8 @@
 """Versioned rubrics, evidence checks, and conservative judge-panel reduction."""
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Iterable
 
 
 @dataclass(frozen=True)
@@ -91,15 +91,12 @@ def score_rubric(
     if coverage < minimum_coverage or measured_weight == 0:
         return RubricResult("unscored", None, coverage, rows)
 
-    # Do not renormalize a partial set unless the caller explicitly lowers the
-    # minimum coverage threshold. This makes missing criteria visible.
     weighted = sum(
         c.weight * by_id[c.criterion_id].score
         for c in rubric.criteria
         if by_id[c.criterion_id].status == "scored"
     )
-    score = weighted / measured_weight
-    return RubricResult("scored", score, coverage, rows)
+    return RubricResult("scored", weighted / measured_weight, coverage, rows)
 
 
 @dataclass(frozen=True)
