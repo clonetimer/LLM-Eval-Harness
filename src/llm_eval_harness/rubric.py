@@ -43,6 +43,66 @@ class Evidence:
 
 
 @dataclass(frozen=True)
+class CriterionResult:
+    criterion_id: str
+    status: str
+    score: float | None
+    evidence: tuple[Evidence, ...] = ()
+    rationale: str = ""
+
+    def __post_init__(self) -> None:
+        if self.status not in {"scored", "unscored"}:
+            raise ValueError("criterion status must be scored or unscored")
+        if self.status == "scored" and (self.score is None or not 0 <= self.score <= 1):
+            raise ValueError("scored criterion requires a score in [0, 1]")
+        if self.status == "unscored" and self.score is not None:
+            raise ValueError("unscored criterion must not carry a numeric score")
+
+
+@dataclass(frozen=True)
+class RubricResult:
+    status: str
+    score: float | None
+    coverage: float
+    criterion_results: tuple[CriterionResult, ...]
+
+
+def score_rubric(
+    rubric: Rubric,
+    results: Iterable[CriterionResult],
+    *,
+    minimum_coverage: float = 1.0,
+) -> RubricResult:
+    rows = tuple(results)
+    by_id = {row.criterion_id: row for row in rows}
+    if len(by_id) != len(rows):
+        raise ValueError("criterion results must have unique ids")
+    expected = {criterion.criterion_id for criterion in rubric.criteria}
+    if set(by_id) != expected:
+        raise ValueError("criterion results must exactly match rubric criteria")
+    if not 0 <= minimum_coverage <= 1:
+        raise ValueError("minimum_coverage must be in [0, 1]")
+
+    weight_total = sum(c.weight for c in rubric.criteria)
+    measured_weight = sum(
+        c.weight for c in rubric.criteria if by_id[c.criterion_id].status == "scored"
+    )
+    coverage = measured_weight / weight_total
+    if coverage < minimum_coverage or measured_weight == 0:
+        return RubricResult("unscored", None, coverage, rows)
+
+    # Do not renormalize a partial set unless the caller explicitly lowers the
+    # minimum coverage threshold. This makes missing criteria visible.
+    weighted = sum(
+        c.weight * by_id[c.criterion_id].score
+        for c in rubric.criteria
+        if by_id[c.criterion_id].status == "scored"
+    )
+    score = weighted / measured_weight
+    return RubricResult("scored", score, coverage, rows)
+
+
+@dataclass(frozen=True)
 class JudgeVote:
     judge_id: str
     family: str
