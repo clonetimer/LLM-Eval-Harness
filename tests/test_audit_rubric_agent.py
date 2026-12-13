@@ -2,7 +2,10 @@ import pytest
 
 from llm_eval_harness.audit import ItemAudit, aggregate, publish_gate
 from llm_eval_harness.agent_trace import AgentTrace, normalize_tool_events, score_trace
-from llm_eval_harness.rubric import Evidence, JudgeVote, reduce_judges, validate_evidence
+from llm_eval_harness.rubric import (
+    Criterion, CriterionResult, Evidence, JudgeVote, Rubric, reduce_judges,
+    score_rubric, validate_evidence,
+)
 
 
 def record(case_id="c1", score=0.8, status="scored"):
@@ -33,6 +36,32 @@ def test_evidence_must_be_verifiable():
     source = "The satellite entered safe mode after the voltage drop."
     assert validate_evidence(Evidence("safe mode", "telemetry note"), source)
     assert not validate_evidence(Evidence("safe mode", "telemetry note", 0, 9), source)
+
+
+def test_rubric_requires_exact_criterion_coverage():
+    rubric = Rubric("content", "1", (
+        Criterion("correctness", "Factual correctness", 2),
+        Criterion("evidence", "Evidence support", 1, requires_evidence=True),
+    ))
+    result = score_rubric(rubric, (
+        CriterionResult("correctness", "scored", 1.0),
+        CriterionResult("evidence", "unscored", None),
+    ))
+    assert result.status == "unscored"
+    assert result.score is None
+    assert result.coverage == pytest.approx(2 / 3)
+
+
+def test_rubric_weighted_score_is_reproducible():
+    rubric = Rubric("content", "1", (
+        Criterion("correctness", "Factual correctness", 2),
+        Criterion("style", "Style", 1),
+    ))
+    result = score_rubric(rubric, (
+        CriterionResult("correctness", "scored", 1.0),
+        CriterionResult("style", "scored", 0.0),
+    ))
+    assert result.score == pytest.approx(2 / 3)
 
 
 def test_judge_panel_requires_independent_families():
