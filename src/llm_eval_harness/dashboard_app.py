@@ -1,0 +1,145 @@
+"""Local Streamlit UI for inspecting model evaluation runs."""
+from __future__ import annotations
+
+import json
+from io import StringIO
+
+import pandas as pd
+import streamlit as st
+
+from llm_eval_harness.audit import ItemAudit, aggregate, publish_gate
+from llm_eval_harness.analysis import paired_model_comparison
+
+
+st.set_page_config(page_title="LLM Evaluation Workbench", layout="wide")
+st.title("LLM Evaluation Workbench")
+st.caption("Gold-first · Per-item audit · Evidence traceability · Release gates")
+
+uploaded = st.file_uploader("Upload per-item audit JSONL", type=["jsonl", "ndjson"])
+if uploaded is None:
+    st.info("Upload a JSONL file exported by LLM-Eval-Harness to inspect a run.")
+    st.stop()
+
+records = []
+for line_number, line in enumerate(uploaded.getvalue().decode("utf-8").splitlines(), start=1):
+    if not line.strip():
+        continue
+    raw = json.loads(line)
+    records.append(ItemAudit(
+        case_id=raw["case_id"],
+        model=raw["model"],
+        output=raw["output"],
+        input_text=raw.get("input_text", ""),
+        rubric_version=raw["rubric_version"],
+        scorer_version=raw["scorer_version"],
+        status=raw["status"],
+        score=raw.get("score"),
+        evidence=tuple(raw.get("evidence", [])),
+        rationale=raw.get("rationale", ""),
+        generation_config=raw.get("generation_config", {}),
+        judge_id=raw.get("judge_id"),
+        judge_family=raw.get("judge_family"),
+        metadata=raw.get("metadata", {}),
+    ))
+
+if not records:
+    st.error("No audit records were found.")
+    st.stop()
+
+models = sorted({row.model for row in records})
+selected_models = st.sidebar.multiselect("Models", models, default=models)
+statuses = sorted({row.status for row in records})
+selected_statuses = st.sidebar.multiselect("Statuses", statuses, default=statuses)
+filtered = [
+    row for row in records
+    if row.model in selected_models and row.status in selected_statuses
+]
+
+if not filtered:
+    st.warning("No records match the selected filters.")
+    st.stop()
+
+summary = aggregate(filtered)
+col1, col2, col3, col4 = st.columns(4)
+col1.metric("Items", summary["n_total"])
+col2.metric("Scored", summary["n_scored"])
+col3.metric("Coverage", f"{summary['coverage']:.1%}")
+col4.metric("Mean score", "—" if summary["mean_score"] is None else f"{summary['mean_score']:.3f}")
+
+gate_ok, gate_reasons = publish_gate(filtered)
+if gate_ok:
+    st.success("Publication gate: PASS")
+else:
+    st.error("Publication gate: BLOCKED")
+    st.write(", ".join(gate_reasons))
+
+st.subheader("Model comparison")
+model_rows = []
+for model in selected_models:
+    subset = [row for row in filtered if row.model == model]
+    if subset:
+        stats = aggregate(subset)
+        model_rows.append({
+            "model": model,
+            "items": stats["n_total"],
+            "scored": stats["n_scored"],
+            "coverage": stats["coverage"],
+            "mean_score": stats["mean_score"],
+        })
+if model_rows:
+    comparison = pd.DataFrame(model_rows).set_index("model")
+    st.dataframe(comparison, use_container_width=True)
+    chart = comparison[["mean_score"]].dropna()
+    if not chart.empty:
+        st.bar_chart(chart)
+
+if len(selected_models) == 2:
+    model_a, model_b = selected_models
+    a = {row.case_id: row.score for row in filtered if row.model == model_a and row.status == "scored"}
+    b = {row.case_id: row.score for row in filtered if row.model == model_b and row.status == "scored"}
+    common = set(a) & set(b)
+    if common:
+        try:
+            paired = paired_model_comparison(
+                {key: a[key] for key in common},
+                {key: b[key] for key in common},
+            )
+            st.caption(
+                f"Paired B−A delta: {paired['mean_delta_b_minus_a']:.3f}; "
+                f"95% bootstrap CI [{paired['confidence_low']:.3f}, {paired['confidence_high']:.3f}] "
+                f"(n={paired['n_pairs']})"
+            )
+        except ValueError as exc:
+            st.warning(str(exc))
+
+st.subheader("Per-item audit")
+table = pd.DataFrame([{
+    "model": row.model,
+    "case_id": row.case_id,
+    "status": row.status,
+    "score": row.score,
+    "rubric": row.rubric_version,
+    "scorer": row.scorer_version,
+    "judge": row.judge_id or "",
+    "rationale": row.rationale,
+} for row in filtered])
+st.dataframe(table, use_container_width=True, hide_index=True)
+
+case_ids = [f"{row.model} · {row.case_id}" for row in filtered]
+selected = st.selectbox("Inspect an individual case", case_ids)
+item = filtered[case_ids.index(selected)]
+left, right = st.columns(2)
+with left:
+    st.markdown("**Input**")
+    st.text(item.input_text or "(not recorded)")
+    st.markdown("**Model output**")
+    st.text(item.output)
+with right:
+    st.markdown("**Scoring rationale**")
+    st.write(item.rationale or "(no rationale recorded)")
+    st.markdown("**Evidence**")
+    st.write(list(item.evidence) or "(no evidence spans recorded)")
+    st.json(item.metadata)
+
+csv = table.to_csv(index=False).encode("utf-8")
+st.download_button("Download filtered audit CSV", csv, "audit-filtered.csv", "text/csv")
