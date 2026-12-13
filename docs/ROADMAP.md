@@ -1,0 +1,104 @@
+# Roadmap
+
+## P0 — Original Gold-first kernel migration and Inspect AI foundation
+
+**Recovered and independently verified (2026-12-13)**
+- Original `gold_first_eval.zip` recovered from the active runtime; SHA-256 recorded in `docs/ORIGINAL_GOLD_FIRST_KERNEL_AUDIT.md`.
+- Original zero-dependency regression runner: 41/41 passed.
+- Original standalone `tools/verify_board.py`: 160 rows, four model aggregates independently recomputed exactly from the published per-item CSV.
+- Source inventory and per-file SHA-256 recorded for the original Python modules and tests.
+- Original archive's `.venv`, bytecode/cache, and placeholder Git metadata are excluded from the clean source handoff.
+
+**Current repository integration**
+- Inspect AI 0.3.297 deterministic Gold scorer and Agent scorer.
+- CI verifies Inspect import and scorer execution.
+- New audit/rubric/trace/report primitives exist alongside the original-kernel audit.
+
+**Still required — P0 remains OPEN**
+- Commit the original package modules as importable source in this repository: contract, kernel metrics/leakage/provenance/scoring/board, pipeline, CLI, PHM bearing pack, classifier, and baselines.
+- Migrate and run the original 41-test runner in repository CI, not only in the recovered local source tree.
+- Integrate the original independent board verifier and its tamper-negative controls into CI.
+- Reconcile the original `uv.lock` with the repository's Inspect, dashboard, and provider extras; generate a current complete lock with a supported uv version and verify clean installs.
+- Execute an end-to-end Inspect evaluation with a configured model provider, export the Inspect log, independently reconstruct per-item audit, and verify publication-gate negative cases.
+
+**P0 exit gate:** original package importable from a clean checkout; original 41/41 regression passes in CI; independent verifier passes and catches tampering; lock reproducible; Inspect task log is independently audited.
+
+## P1 — General content evaluation
+
+**Implemented**
+- Versioned Rubric/Criterion contracts, weighted scoring, explicit criterion coverage.
+- Evidence quote verification against declared source text.
+- Async, provider-agnostic judge orchestration with timeout and unique judge identities.
+- OpenAI-compatible Chat Completions judge backend (mocked HTTP test; no live key required).
+- Independent-family judge panel reduction and explicit disagreement state.
+- Human/expert anchor calibration, exact agreement, Cohen's kappa.
+- Seeded randomized pairwise assignment, candidate/display mapping, position-bias report, and candidate win matrix.
+- Strict Rubric JSON import/export and workbench preview.
+
+**Still required**
+- Pairwise preference aggregation with position-bias correction and Bradley–Terry/other declared ranking model.
+- Calibration set versioning, blinded human adjudication queue, and prompt-injection red-team suite.
+- Full pairwise aggregation/ranking model and randomized balanced position crossover campaign.
+- External provider live smoke test under a controlled key and budget.
+
+## P2 — Agent task evaluation
+
+**Implemented**
+- Inspect-native Agent Scorer requires environment-verified `task_success`; agent self-report is not accepted as ground truth.
+- Inspect-style tool call/result extraction and ordered event accounting.
+- Success/error/rejected/unknown outcomes.
+- Trace policy: allowed/forbidden/required tools, max-call budget, all-calls-success policy, and final-answer requirement.
+- Recovery-after-error metric; policy results are retained in per-item audit metadata.
+- Workbench displays tool trajectory and policy violations.
+
+**Still required**
+- End-to-end multi-turn Inspect task with an actual agent solver and real tool execution.
+- Environment fixture/replay and side-effect verification.
+- Agent Scorer now blocks a successful environment task score when a declared trace policy fails.
+- More robust constraint adherence, side-effect verification, recovery quality, and task-specific acceptance contracts.
+
+## P3 — Statistics and reporting
+
+**Implemented**
+- Deterministic bootstrap confidence intervals and paired model comparison with strict case-ID matching.
+- Stratified bootstrap preserving predeclared subgroup sizes.
+- Holm step-down multiple-comparison correction.
+- Exact agreement, Cohen's kappa, and subgroup score summaries.
+- Machine-readable per-item audit aggregation, content fingerprints, and publication gate.
+- Static HTML report with escaped untrusted content.
+
+**Still required**
+- Immutable DatasetManifest and RunManifest with canonical SHA-256 fingerprint.
+- Strict comparison compatibility checks across dataset version/split/content/item IDs, Rubric, scorer, judge config and pack fingerprint.
+- Run manifest JSON parser and provenance display in the workbench.
+- Run-level compatibility checks integrated into paired comparison and report generation.
+- Confidence interval and multiple-comparison reporting integrated into the workbench.
+- Bootstrap for paired/clustered task-level data and explicit handling of repeated responses.
+- Richer benchmark registry and exportable audit bundle.
+
+## P4 — Visual evaluation workbench
+
+**Implemented first vertical slice**
+- Optional Streamlit dashboard with JSONL upload and model/status filtering.
+- Coverage, scored count, mean score, and publication gate display.
+- Model comparison chart and paired comparison.
+- Per-item input/output/rationale/evidence inspection.
+- Agent tool trajectory and policy violation display.
+- Optional Rubric JSON upload, strict validation, preview, and normalized export.
+- Filtered CSV and JSONL export.
+- CLI for static HTML report and dashboard launch.
+- Synthetic demo dataset.
+
+**Still required**
+- Dataset registry and split/leakage manifest management.
+- Upload and inspect versioned run provenance manifest.
+- Rubric authoring/versioning workflow beyond upload/preview.
+- Inspect evaluation launch, live run status, and log import.
+- Judge disagreement/adjudication queue and multi-turn trajectory timeline.
+- Persistent run registry, complete downloadable audit bundle, and usability/accessibility review.
+
+## Release policy
+
+The workbench is a review interface, not the authority for scoring. The original Gold-first kernel, per-item audit records, provenance, compatibility, leakage checks, and release gates remain authoritative.
+
+No merge to `main` or public release until P0 exit criteria pass.
