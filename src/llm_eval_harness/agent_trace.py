@@ -128,3 +128,71 @@ def extract_inspect_tool_events(messages: Iterable[Any]) -> tuple[ToolEvent, ...
             result=result_text,
         ))
     return tuple(events)
+
+
+@dataclass(frozen=True)
+class TracePolicy:
+    """Deterministic tool-use constraints for an evaluated Agent task."""
+    allowed_tools: tuple[str, ...] = ()
+    forbidden_tools: tuple[str, ...] = ()
+    required_tools: tuple[str, ...] = ()
+    max_tool_calls: int | None = None
+    require_all_calls_successful: bool = False
+    require_final_answer: bool = True
+
+    def __post_init__(self) -> None:
+        if set(self.allowed_tools) & set(self.forbidden_tools):
+            raise ValueError("a tool cannot be both allowed and forbidden")
+        if self.max_tool_calls is not None and self.max_tool_calls < 0:
+            raise ValueError("max_tool_calls must be non-negative")
+
+
+def evaluate_trace_policy(trace: AgentTrace, policy: TracePolicy) -> dict[str, Any]:
+    """Evaluate trajectory constraints and explicit recovery from tool failures."""
+    violations: list[str] = []
+    names = [event.tool_name for event in trace.events]
+
+    if policy.allowed_tools:
+        disallowed = sorted(set(names) - set(policy.allowed_tools))
+        if disallowed:
+            violations.append("disallowed_tools:" + ",".join(disallowed))
+    forbidden = sorted(set(names) & set(policy.forbidden_tools))
+    if forbidden:
+        violations.append("forbidden_tools:" + ",".join(forbidden))
+
+    missing = sorted(set(policy.required_tools) - set(names))
+    if missing:
+        violations.append("missing_required_tools:" + ",".join(missing))
+
+    if policy.max_tool_calls is not None and len(trace.events) > policy.max_tool_calls:
+        violations.append("tool_call_budget_exceeded")
+
+    failed = [
+        event for event in trace.events
+        if event.status in {"error", "rejected"}
+    ]
+    if policy.require_all_calls_successful and failed:
+        violations.append("tool_call_failure")
+
+    if policy.require_final_answer and not trace.final_answer.strip():
+        violations.append("missing_final_answer")
+
+    recovered = 0
+    for failed_event in failed:
+        if any(
+            later.index > failed_event.index
+            and later.tool_name == failed_event.tool_name
+            and later.status == "success"
+            for later in trace.events
+        ):
+            recovered += 1
+
+    return {
+        "policy_compliant": not violations,
+        "violations": violations,
+        "tool_calls": len(trace.events),
+        "failed_calls": len(failed),
+        "recovered_failed_calls": recovered,
+        "recovery_rate": recovered / len(failed) if failed else None,
+        "task_success": trace.task_success,
+    }
