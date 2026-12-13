@@ -123,11 +123,11 @@ col2.metric("Scored", summary["n_scored"])
 col3.metric("Coverage", f"{summary['coverage']:.1%}")
 col4.metric("Mean score", "—" if summary["mean_score"] is None else f"{summary['mean_score']:.3f}")
 
-gate_ok, gate_reasons = audit.publish_gate(filtered)
+gate_ok, gate_reasons = audit.publish_gate(records)
 if gate_ok:
-    st.success("Publication gate: PASS")
+    st.success("Full uploaded run coverage gate: PASS")
 else:
-    st.error("Publication gate: BLOCKED")
+    st.error("Full uploaded run coverage gate: BLOCKED")
     st.write(", ".join(gate_reasons))
 
 st.subheader("Model comparison")
