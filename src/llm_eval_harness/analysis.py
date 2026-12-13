@@ -1,8 +1,8 @@
 """Reproducible statistical summaries and paired model comparisons."""
 from __future__ import annotations
 
-from collections.abc import Sequence
 import random
+from collections.abc import Sequence
 
 
 def bootstrap_mean_interval(
