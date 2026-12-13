@@ -9,6 +9,10 @@ from llm_eval_harness.judges import (
     build_blinded_pairwise_request,
     parse_judge_response,
     run_judge_panel,
+    randomize_pairwise_assignment,
+    PairwiseOutcome,
+    position_bias_report,
+    pairwise_win_matrix,
 )
 
 
@@ -74,3 +78,39 @@ def test_calibration_report_compares_judge_to_human_anchor():
 
 def test_exact_agreement():
     assert exact_agreement([1, 2, 3], [1, 0, 3]) == pytest.approx(2 / 3)
+
+
+def test_pairwise_assignment_randomizes_order_reproducibly_and_keeps_mapping():
+    first = randomize_pairwise_assignment(
+        pair_id="p1", candidate_a_id="model-a", candidate_b_id="model-b",
+        response_a="Answer A", response_b="Answer B", seed=11,
+    )
+    second = randomize_pairwise_assignment(
+        pair_id="p1", candidate_a_id="model-a", candidate_b_id="model-b",
+        response_a="Answer A", response_b="Answer B", seed=11,
+    )
+    assert first == second
+    assert {first.left_candidate_id, first.right_candidate_id} == {"model-a", "model-b"}
+    assert {first.left_response, first.right_response} == {"Answer A", "Answer B"}
+
+
+def test_position_bias_and_candidate_win_matrix_are_separate():
+    outcomes = [
+        PairwiseOutcome("p1", "model-a", "model-b", "left"),
+        PairwiseOutcome("p2", "model-b", "model-a", "left"),
+        PairwiseOutcome("p3", "model-a", "model-b", "tie"),
+    ]
+    report = position_bias_report(outcomes)
+    assert report["n_ties"] == 1
+    assert report["left_win_rate"] == pytest.approx(1.0)
+    matrix = pairwise_win_matrix(["model-a", "model-b"], outcomes)
+    assert matrix["model-a"]["model-b"] == 1
+    assert matrix["model-b"]["model-a"] == 1
+
+
+def test_pairwise_randomization_rejects_duplicate_candidates():
+    with pytest.raises(ValueError, match="distinct"):
+        randomize_pairwise_assignment(
+            pair_id="p", candidate_a_id="same", candidate_b_id="same",
+            response_a="A", response_b="B", seed=1,
+        )
