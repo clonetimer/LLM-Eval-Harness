@@ -268,3 +268,79 @@ def crossover_decision(first: PairwiseOutcome, second: PairwiseOutcome) -> str:
 
     a, b = winner(first), winner(second)
     return a if a == b else "disagreement"
+
+
+def bradley_terry_ranking(
+    candidate_ids: Sequence[str],
+    outcomes: Sequence[PairwiseOutcome],
+    *,
+    max_iterations: int = 10_000,
+    tolerance: float = 1e-10,
+) -> dict[str, float]:
+    """Estimate Bradley–Terry strengths with MM updates; ties count as half-wins.
+
+    Disconnected comparison graphs are rejected because relative strengths across
+    disconnected components are not identifiable from the supplied observations.
+    """
+    ids = tuple(candidate_ids)
+    if len(ids) < 2 or len(ids) != len(set(ids)):
+        raise ValueError("at least two unique candidate ids are required")
+    if not outcomes:
+        raise ValueError("at least one pairwise outcome is required")
+    if max_iterations < 1 or tolerance <= 0:
+        raise ValueError("invalid solver convergence settings")
+
+    index = {candidate: i for i, candidate in enumerate(ids)}
+    wins = [[0.0 for _ in ids] for _ in ids]
+    games = [[0.0 for _ in ids] for _ in ids]
+    adjacency = {candidate: set() for candidate in ids}
+
+    for outcome in outcomes:
+        left, right = outcome.left_candidate_id, outcome.right_candidate_id
+        if left not in index or right not in index or left == right:
+            raise ValueError("outcome contains unknown or identical candidates")
+        i, j = index[left], index[right]
+        adjacency[left].add(right)
+        adjacency[right].add(left)
+        games[i][j] += 1.0
+        games[j][i] += 1.0
+        if outcome.winner == "left":
+            wins[i][j] += 1.0
+        elif outcome.winner == "right":
+            wins[j][i] += 1.0
+        else:
+            wins[i][j] += 0.5
+            wins[j][i] += 0.5
+
+    reached = {ids[0]}
+    frontier = [ids[0]]
+    while frontier:
+        current = frontier.pop()
+        for neighbour in adjacency[current] - reached:
+            reached.add(neighbour)
+            frontier.append(neighbour)
+    if len(reached) != len(ids):
+        raise ValueError("comparison graph is disconnected; ranking is not identifiable")
+
+    strengths = [1.0 for _ in ids]
+    for _ in range(max_iterations):
+        updated = []
+        for i in range(len(ids)):
+            numerator = sum(wins[i])
+            denominator = 0.0
+            for j in range(len(ids)):
+                if i != j and games[i][j] > 0:
+                    denominator += games[i][j] / (strengths[i] + strengths[j])
+            if numerator <= 0 or denominator <= 0:
+                updated.append(strengths[i])
+            else:
+                updated.append(numerator / denominator)
+        scale = sum(updated) / len(updated)
+        updated = [value / scale for value in updated]
+        delta = max(abs(a - b) for a, b in zip(updated, strengths, strict=True))
+        strengths = updated
+        if delta < tolerance:
+            break
+    else:
+        raise RuntimeError("Bradley-Terry solver did not converge")
+    return {candidate: strengths[index[candidate]] for candidate in ids}
