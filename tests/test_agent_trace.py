@@ -89,3 +89,22 @@ def test_trace_policy_measures_recovery_after_tool_error():
     assert result["policy_compliant"]
     assert result["recovered_failed_calls"] == 1
     assert result["recovery_rate"] == 1.0
+
+
+def test_trace_policy_requires_environment_verified_side_effects():
+    trace = AgentTrace(
+        "task-effect",
+        (ToolEvent(0, "write", {"path": "report.csv"}, "success"),),
+        "Report saved.",
+        task_success=True,
+        observed_effects=("file_created:report.csv",),
+    )
+    passed = evaluate_trace_policy(
+        trace, TracePolicy(required_effects=("file_created:report.csv",))
+    )
+    failed = evaluate_trace_policy(
+        trace, TracePolicy(required_effects=("remote_record_updated:42",))
+    )
+    assert passed["policy_compliant"]
+    assert not failed["policy_compliant"]
+    assert "missing_required_effects:remote_record_updated:42" in failed["violations"]
