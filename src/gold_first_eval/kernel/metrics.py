@@ -39,7 +39,7 @@ class MetricReading:
             raise ValueError(f"metric {self.metric!r} is unmeasured but carries a value")
 
     @classmethod
-    def unmeasured(cls, metric: str, note: str = "") -> "MetricReading":
+    def unmeasured(cls, metric: str, note: str = "") -> MetricReading:
         return cls(metric=metric, value=None, measured=False, note=note)
 
 

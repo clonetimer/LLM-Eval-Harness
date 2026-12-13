@@ -86,7 +86,7 @@ class Pack(Protocol):
     def latents(self, rng: np.random.Generator, n: int) -> list[LatentState]: ...
     def render(self, latent: LatentState) -> Observation: ...
     def derive_gold(self, latent: LatentState) -> Gold: ...
-    def score_core(self, item: Item, decision: Any) -> "CoreScore": ...
+    def score_core(self, item: Item, decision: Any) -> CoreScore: ...
     def hard_gate_rules(self) -> dict[str, str]: ...
 
 
@@ -165,6 +165,14 @@ def assert_gold_is_deterministic(pack: Pack, items: list[Item]) -> None:
 
 
 __all__ = [
-    "CoreScore", "Gold", "Item", "LatentState", "Observation", "PACK_REGISTRY",
-    "Pack", "PackRegistry", "assert_gold_is_deterministic", "build_items",
+    "PACK_REGISTRY",
+    "CoreScore",
+    "Gold",
+    "Item",
+    "LatentState",
+    "Observation",
+    "Pack",
+    "PackRegistry",
+    "assert_gold_is_deterministic",
+    "build_items",
 ]

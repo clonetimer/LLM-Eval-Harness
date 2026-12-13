@@ -1,7 +1,9 @@
 """A PHM pack: single-channel drive-end vibration with injected bearing faults."""
 from __future__ import annotations
 from typing import Any
+
 import numpy as np
+
 from gold_first_eval.contract import CoreScore, Gold, Item, LatentState, Observation
 
 _N_BALLS = 9
@@ -110,4 +112,4 @@ class BearingFaultPack:
         return {"missed_critical_fault": "Predicted 'healthy' on an item where a fault was injected. Zeroes the item; no other dimension can offset it."}
 
 
-__all__ = ["BearingFaultPack", "FAULT_CLASSES", "characteristic_frequencies"]
+__all__ = ["FAULT_CLASSES", "BearingFaultPack", "characteristic_frequencies"]
