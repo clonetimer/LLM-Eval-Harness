@@ -1,4 +1,5 @@
 """Local Streamlit UI for inspecting model evaluation runs."""
+# ruff: noqa: I001
 from __future__ import annotations
 
 import json
