@@ -6,8 +6,7 @@ import json
 import pandas as pd
 import streamlit as st
 
-from llm_eval_harness.analysis import paired_model_comparison
-from llm_eval_harness.audit import ItemAudit, aggregate, publish_gate
+from llm_eval_harness import analysis, audit
 
 
 st.set_page_config(page_title="LLM Evaluation Workbench", layout="wide")
@@ -24,7 +23,7 @@ for line_number, line in enumerate(uploaded.getvalue().decode("utf-8").splitline
     if not line.strip():
         continue
     raw = json.loads(line)
-    records.append(ItemAudit(
+    records.append(audit.ItemAudit(
         case_id=raw["case_id"],
         model=raw["model"],
         output=raw["output"],
@@ -58,14 +57,14 @@ if not filtered:
     st.warning("No records match the selected filters.")
     st.stop()
 
-summary = aggregate(filtered)
+summary = audit.aggregate(filtered)
 col1, col2, col3, col4 = st.columns(4)
 col1.metric("Items", summary["n_total"])
 col2.metric("Scored", summary["n_scored"])
 col3.metric("Coverage", f"{summary['coverage']:.1%}")
 col4.metric("Mean score", "—" if summary["mean_score"] is None else f"{summary['mean_score']:.3f}")
 
-gate_ok, gate_reasons = publish_gate(filtered)
+gate_ok, gate_reasons = audit.publish_gate(filtered)
 if gate_ok:
     st.success("Publication gate: PASS")
 else:
@@ -77,7 +76,7 @@ model_rows = []
 for model in selected_models:
     subset = [row for row in filtered if row.model == model]
     if subset:
-        stats = aggregate(subset)
+        stats = audit.aggregate(subset)
         model_rows.append({
             "model": model,
             "items": stats["n_total"],
@@ -99,7 +98,7 @@ if len(selected_models) == 2:
     common = set(a) & set(b)
     if common:
         try:
-            paired = paired_model_comparison(
+            paired = analysis.paired_model_comparison(
                 {key: a[key] for key in common},
                 {key: b[key] for key in common},
             )
