@@ -77,3 +77,39 @@ def require_compatible_runs(a: RunManifest, b: RunManifest) -> None:
     mismatches = compatibility_mismatches(a, b)
     if mismatches:
         raise ValueError("incompatible evaluation runs: " + ", ".join(mismatches))
+
+
+def run_manifest_from_dict(payload: dict[str, Any]) -> RunManifest:
+    if not isinstance(payload, dict) or set(payload) != {
+        "run_id", "model_id", "dataset", "rubric_id", "rubric_version",
+        "scorer_version", "judge_config_sha256", "pack_fingerprint", "generation_config",
+    }:
+        raise ValueError("run manifest has missing or unknown fields")
+    dataset = payload["dataset"]
+    if not isinstance(dataset, dict) or set(dataset) != {
+        "dataset_id", "version", "split", "item_ids", "content_sha256",
+    }:
+        raise ValueError("dataset manifest has missing or unknown fields")
+    if not isinstance(dataset["item_ids"], list) or any(
+        not isinstance(item, str) for item in dataset["item_ids"]
+    ):
+        raise TypeError("dataset item_ids must be an array of strings")
+    if not isinstance(payload["generation_config"], dict):
+        raise TypeError("generation_config must be an object")
+    return RunManifest(
+        run_id=str(payload["run_id"]),
+        model_id=str(payload["model_id"]),
+        dataset=DatasetManifest(
+            dataset_id=str(dataset["dataset_id"]),
+            version=str(dataset["version"]),
+            split=str(dataset["split"]),
+            item_ids=tuple(dataset["item_ids"]),
+            content_sha256=str(dataset["content_sha256"]),
+        ),
+        rubric_id=str(payload["rubric_id"]),
+        rubric_version=str(payload["rubric_version"]),
+        scorer_version=str(payload["scorer_version"]),
+        judge_config_sha256=str(payload["judge_config_sha256"]),
+        pack_fingerprint=str(payload["pack_fingerprint"]),
+        generation_config=payload["generation_config"],
+    )
