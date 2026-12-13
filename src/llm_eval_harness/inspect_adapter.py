@@ -13,7 +13,7 @@ def gold_exact_scorer():
     except ImportError as exc:  # pragma: no cover - exercised in minimal installs
         raise RuntimeError("Install the 'inspect' extra to use Inspect AI adapters") from exc
 
-    @scorer
+    @scorer()
     def gold_exact():
         async def score(state: Any, target: Any) -> Score:
             output = state.output.completion
