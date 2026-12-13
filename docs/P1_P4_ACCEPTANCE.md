@@ -115,3 +115,30 @@ The original archive has now been recovered and re-run locally:
 - Independent board verifier: 160 rows, four model means exactly recomputed from `per_item.csv`.
 
 This is source recovery and local reproduction only. The original modules/test runner have not yet been committed as importable project source, so P0 remains open.
+
+
+## Latest P0–P4 follow-up (2026-12-13)
+
+### Source audit correction
+- The clean source-only handoff ZIP is 41/41 only after generating the omitted `examples/run1` board fixture using the documented CLI command.
+- Immediate execution without generating fixtures is 38/41 because the three audit tests require `per_item.csv` and `board.json`.
+- The clean handoff ZIP SHA-256 is recorded as `e5a2b6bf643a95dc28784f056a0f20fc3743b982a3f7233fbb9bbd279c9d7a39`. This differs from the separately referenced original archive digest. See `docs/ORIGINAL_GOLD_FIRST_KERNEL_AUDIT.md`.
+- Original package files are still not committed as importable source in this repository; P0 remains open.
+
+### P1
+- Added strict pairwise randomized presentation and position-bias diagnostics in the earlier follow-up.
+- Rubric JSON validation is available in the workbench.
+
+### P2
+- Agent task score now becomes zero when the environment reports task success but a declared trace policy fails. Policy violations are no longer merely advisory metadata.
+- The Inspect scorer test asserts that a forbidden tool call blocks the score.
+
+### P3
+- Added immutable `DatasetManifest` and `RunManifest`.
+- Added canonical manifest SHA-256 and strict compatibility comparison across dataset identity/version/split/content/item IDs, Rubric, scorer, judge config and pack fingerprint.
+- Added strict JSON parsing for run manifests.
+
+### P4
+- Dashboard can upload, validate and inspect a run provenance manifest and export its normalized JSON.
+
+These follow-up changes require the latest GitHub Actions run to pass before acceptance.
