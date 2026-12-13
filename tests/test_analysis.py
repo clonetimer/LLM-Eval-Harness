@@ -59,3 +59,27 @@ def test_holm_bonferroni_adjustment_is_monotonic_in_sorted_p_values():
     adjusted = holm_bonferroni({"h1": 0.01, "h2": 0.04, "h3": 0.03})
     assert adjusted == {"h1": pytest.approx(0.03), "h3": pytest.approx(0.06), "h2": pytest.approx(0.06)}
     assert all(value <= 1 for value in adjusted.values())
+
+
+def test_paired_stratified_comparison_preserves_case_pairs_and_strata():
+    from llm_eval_harness.analysis import paired_stratified_model_comparison
+
+    result = paired_stratified_model_comparison(
+        {"a": 0.2, "b": 0.4, "c": 0.3, "d": 0.5},
+        {"a": 0.3, "b": 0.5, "c": 0.5, "d": 0.7},
+        {"a": "easy", "b": "easy", "c": "hard", "d": "hard"},
+        resamples=1000,
+        seed=11,
+    )
+    assert result["n_pairs"] == 4
+    assert result["n_strata"] == 2
+    assert result["mean_delta_b_minus_a"] == approx(0.15)
+
+
+def test_paired_stratified_comparison_rejects_missing_strata():
+    from llm_eval_harness.analysis import paired_stratified_model_comparison
+
+    with pytest.raises(ValueError, match="identical case ids"):
+        paired_stratified_model_comparison(
+            {"a": 0.2}, {"a": 0.3}, {"b": "easy"}, resamples=1000
+        )
