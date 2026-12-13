@@ -1,0 +1,79 @@
+"""Versioned benchmark/run manifests and strict comparison compatibility."""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from hashlib import sha256
+import json
+from typing import Any
+
+
+@dataclass(frozen=True)
+class DatasetManifest:
+    dataset_id: str
+    version: str
+    split: str
+    item_ids: tuple[str, ...]
+    content_sha256: str
+
+    def __post_init__(self) -> None:
+        if not self.dataset_id or not self.version or not self.split:
+            raise ValueError("dataset identity, version, and split are required")
+        if not self.item_ids or len(self.item_ids) != len(set(self.item_ids)):
+            raise ValueError("dataset item_ids must be non-empty and unique")
+        if len(self.content_sha256) != 64:
+            raise ValueError("dataset content_sha256 must be a SHA-256 hex digest")
+
+
+@dataclass(frozen=True)
+class RunManifest:
+    run_id: str
+    model_id: str
+    dataset: DatasetManifest
+    rubric_id: str
+    rubric_version: str
+    scorer_version: str
+    judge_config_sha256: str
+    pack_fingerprint: str
+    generation_config: dict[str, Any]
+
+    def __post_init__(self) -> None:
+        required = (
+            self.run_id, self.model_id, self.rubric_id, self.rubric_version,
+            self.scorer_version, self.pack_fingerprint,
+        )
+        if any(not value for value in required):
+            raise ValueError("run identity and scoring provenance fields are required")
+        for name, digest in (
+            ("judge_config_sha256", self.judge_config_sha256),
+            ("pack_fingerprint", self.pack_fingerprint),
+        ):
+            if len(digest) != 64:
+                raise ValueError(f"{name} must be a SHA-256 hex digest")
+
+
+def manifest_sha256(manifest: RunManifest) -> str:
+    canonical = json.dumps(asdict(manifest), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def compatibility_mismatches(a: RunManifest, b: RunManifest) -> tuple[str, ...]:
+    """Return all protocol differences that invalidate a paired comparison."""
+    checks = {
+        "dataset_id": (a.dataset.dataset_id, b.dataset.dataset_id),
+        "dataset_version": (a.dataset.version, b.dataset.version),
+        "dataset_split": (a.dataset.split, b.dataset.split),
+        "dataset_content_sha256": (a.dataset.content_sha256, b.dataset.content_sha256),
+        "dataset_item_ids": (a.dataset.item_ids, b.dataset.item_ids),
+        "rubric_id": (a.rubric_id, b.rubric_id),
+        "rubric_version": (a.rubric_version, b.rubric_version),
+        "scorer_version": (a.scorer_version, b.scorer_version),
+        "judge_config_sha256": (a.judge_config_sha256, b.judge_config_sha256),
+        "pack_fingerprint": (a.pack_fingerprint, b.pack_fingerprint),
+    }
+    return tuple(name for name, (left, right) in checks.items() if left != right)
+
+
+def require_compatible_runs(a: RunManifest, b: RunManifest) -> None:
+    mismatches = compatibility_mismatches(a, b)
+    if mismatches:
+        raise ValueError("incompatible evaluation runs: " + ", ".join(mismatches))
