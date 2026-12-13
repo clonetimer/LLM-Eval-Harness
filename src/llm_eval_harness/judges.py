@@ -246,3 +246,25 @@ def pairwise_win_matrix(
         )
         matrix[winner][loser] += 1
     return matrix
+
+
+def crossover_decision(first: PairwiseOutcome, second: PairwiseOutcome) -> str:
+    """Require agreement after swapping candidate positions; never average conflicts."""
+    if (
+        first.pair_id != second.pair_id
+        or first.left_candidate_id != second.right_candidate_id
+        or first.right_candidate_id != second.left_candidate_id
+        or first.left_candidate_id == first.right_candidate_id
+    ):
+        raise ValueError("crossover requires the same pair in reversed order")
+
+    def winner(outcome: PairwiseOutcome) -> str:
+        if outcome.winner == "tie":
+            return "tie"
+        return (
+            outcome.left_candidate_id if outcome.winner == "left"
+            else outcome.right_candidate_id
+        )
+
+    a, b = winner(first), winner(second)
+    return a if a == b else "disagreement"
