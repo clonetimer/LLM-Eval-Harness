@@ -1,5 +1,3 @@
-import json
-
 import pytest
 
 from llm_eval_harness.rubric_io import dump_rubric, load_rubric, rubric_from_dict, rubric_to_dict
