@@ -1,8 +1,9 @@
 import asyncio
 import json
 
-import httpx
 import pytest
+
+httpx = pytest.importorskip("httpx")
 
 from llm_eval_harness.judges import JudgeRequest
 from llm_eval_harness.providers import OpenAICompatibleJudgeBackend
