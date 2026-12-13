@@ -1,7 +1,7 @@
-import pytest
+from pytest import approx
 
-from llm_eval_harness.audit import ItemAudit, aggregate, publish_gate
 from llm_eval_harness.agent_trace import AgentTrace, normalize_tool_events, score_trace
+from llm_eval_harness.audit import ItemAudit, aggregate, publish_gate
 from llm_eval_harness.rubric import (
     Criterion, CriterionResult, Evidence, JudgeVote, Rubric, reduce_judges,
     score_rubric, validate_evidence,
@@ -49,7 +49,7 @@ def test_rubric_requires_exact_criterion_coverage():
     ))
     assert result.status == "unscored"
     assert result.score is None
-    assert result.coverage == pytest.approx(2 / 3)
+    assert result.coverage == approx(2 / 3)
 
 
 def test_rubric_weighted_score_is_reproducible():
@@ -61,7 +61,7 @@ def test_rubric_weighted_score_is_reproducible():
         CriterionResult("correctness", "scored", 1.0),
         CriterionResult("style", "scored", 0.0),
     ))
-    assert result.score == pytest.approx(2 / 3)
+    assert result.score == approx(2 / 3)
 
 
 def test_judge_panel_requires_independent_families():
