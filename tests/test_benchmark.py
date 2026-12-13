@@ -40,3 +40,17 @@ def test_run_comparison_blocks_rubric_or_dataset_split_drift():
 def test_dataset_manifest_rejects_duplicate_item_ids():
     with pytest.raises(ValueError, match="unique"):
         DatasetManifest("d", "1", "test", ("x", "x"), "a" * 64)
+
+
+def test_run_manifest_json_parser_is_strict():
+    from dataclasses import asdict
+
+    from llm_eval_harness.benchmark import run_manifest_from_dict
+
+    original = make_run()
+    restored = run_manifest_from_dict(asdict(original))
+    assert restored == original
+    payload = asdict(original)
+    payload["untracked_override"] = True
+    with pytest.raises(ValueError, match="unknown fields"):
+        run_manifest_from_dict(payload)
