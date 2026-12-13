@@ -43,7 +43,7 @@ def test_extract_inspect_tool_events_accepts_mapping_messages():
 
 
 def test_trace_policy_reports_forbidden_tools_budget_and_missing_tools():
-    from llm_eval_harness.agent_trace import AgentTrace, TracePolicy, ToolEvent, evaluate_trace_policy
+    from llm_eval_harness.agent_trace import (\n        AgentTrace,\n        ToolEvent,\n        TracePolicy,\n        evaluate_trace_policy,\n    )
 
     trace = AgentTrace(
         "task-policy",
