@@ -1,6 +1,12 @@
 from dataclasses import dataclass
 
-from llm_eval_harness.agent_trace import extract_inspect_tool_events
+from llm_eval_harness.agent_trace import (
+    AgentTrace,
+    ToolEvent,
+    TracePolicy,
+    evaluate_trace_policy,
+    extract_inspect_tool_events,
+)
 
 
 @dataclass
@@ -34,7 +40,7 @@ def test_extract_inspect_tool_events_pairs_calls_with_results():
 
 def test_extract_inspect_tool_events_accepts_mapping_messages():
     messages = [
-        {"role": "assistant", "id": "x", "function": "lookup", "arguments": "{\"id\": 4}"},
+        {"role": "assistant", "id": "x", "function": "lookup", "arguments": "{\\"id\\": 4}"},
         {"role": "tool", "tool_call_id": "x", "content": "found"},
     ]
     events = extract_inspect_tool_events(messages)
@@ -43,8 +49,6 @@ def test_extract_inspect_tool_events_accepts_mapping_messages():
 
 
 def test_trace_policy_reports_forbidden_tools_budget_and_missing_tools():
-    from llm_eval_harness.agent_trace import (\n        AgentTrace,\n        ToolEvent,\n        TracePolicy,\n        evaluate_trace_policy,\n    )
-
     trace = AgentTrace(
         "task-policy",
         (
@@ -71,8 +75,6 @@ def test_trace_policy_reports_forbidden_tools_budget_and_missing_tools():
 
 
 def test_trace_policy_measures_recovery_after_tool_error():
-    from llm_eval_harness.agent_trace import AgentTrace, TracePolicy, ToolEvent, evaluate_trace_policy
-
     trace = AgentTrace(
         "task-recovery",
         (
