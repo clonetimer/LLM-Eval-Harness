@@ -99,13 +99,13 @@ Additional P1-P4 code was added after the initial Run #123 acceptance:
 - `analysis.py`: stratified bootstrap and Holm multiple-comparison correction.
 - `rubric_io.py` and `dashboard_app.py`: strict Rubric JSON import/export, preview, Agent trajectory display, and filtered JSONL export.
 
-GitHub Actions Run #172 validates the follow-up code state:
+GitHub Actions Run #174 validates the follow-up code state:
 - Core: Ruff passed; 39 passed, 1 skipped, 6 deselected.
 - Inspect integration: Inspect AI 0.3.297 import passed; 6 tests passed.
 - Provider adapter: Ruff passed; 1 mocked HTTP test passed.
 - Dashboard: compile check passed; 4 CLI/report tests passed.
 
-Run URL: https://github.com/clonetimer/LLM-Eval-Harness/actions/runs/49078310072
+Run URL: https://github.com/clonetimer/LLM-Eval-Harness/actions/runs/49078378581
 
 ## P0 source recovery evidence
 
