@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+import json\nfrom dataclasses import dataclass
 
 from llm_eval_harness.agent_trace import (
     AgentTrace,
