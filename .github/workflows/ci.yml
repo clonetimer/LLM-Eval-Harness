@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**", "fix/**"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -e ".[dev]"
+      - run: ruff check src/llm_eval_harness tests/test_*.py
+      - run: pytest -m "not inspect and not providers"
+
+  inspect-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -e ".[dev,inspect]"
+      - run: python -c "import inspect_ai; print('Inspect AI import OK')"
+      - run: pytest -m inspect
+
+  provider-adapter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -e ".[dev,providers]"
+      - run: ruff check src/llm_eval_harness tests/test_*.py
+      - run: pytest tests/test_providers.py
+
+  dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -e ".[dev,dashboard]"
+      - run: python -m compileall -q src/llm_eval_harness
+      - run: pytest tests/test_cli.py tests/test_report.py
+
+  gold-first-kernel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Detect migrated Gold-first source
+        id: detect
+        run: |
+          if [ -f src/gold_first_eval/kernel/leakage.py ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.detect.outputs.present == 'true'
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --upgrade pip
+        if: steps.detect.outputs.present == 'true'
+      - run: python -m pip install -e ".[dev]"
+        if: steps.detect.outputs.present == 'true'
+      - run: python -m gold_first_eval.cli --out examples/run1 --n-items 40 --seed 9
+        if: steps.detect.outputs.present == 'true'
+      - run: python tests/run_all.py
+        if: steps.detect.outputs.present == 'true'
+      - run: python tools/verify_board.py examples/run1
+        if: steps.detect.outputs.present == 'true'
+      - run: python tools/test_verify_board_negative.py examples/run1
+        if: steps.detect.outputs.present == 'true'
