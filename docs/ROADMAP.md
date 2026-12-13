@@ -146,3 +146,27 @@ No merge to `main` or public release until P0 exit criteria pass.
 - Earlier P1/P2/P3 follow-up had one Core failure: unregularized Bradley–Terry does not have a finite MLE under complete separation.
 - Added a symmetric pseudo-win prior to make the estimator finite for observed pairs.
 - The regularized solver and new P1–P3 tests are awaiting the current CI run; no acceptance claim until that run completes.
+
+
+## P1–P3 follow-up — 2026-12-13 (calibration, Agent contracts, inference)
+
+### P1 — Calibration and adjudication
+- Added criterion-stratified calibration summaries so aggregate calibration cannot hide a weak criterion.
+- Added a deterministic adjudication queue builder that selects case/criterion rows whose judge score spread exceeds a configured threshold, retaining judge scores and evidence quotations.
+- Existing exact evidence quotation validation, position crossover, and regularized Bradley–Terry ranking remain.
+
+### P2 — Stronger Agent task contracts
+- Added per-tool call budgets.
+- Added ordered required-tool sequence checks.
+- Existing required effects are sourced from environment-observed effects, not the Agent's final answer.
+- Strict tool success still fails closed on unresolved outcomes.
+
+### P3 — Paired inference
+- Added a seeded paired sign-flip permutation test.
+- Reports paired mean delta, two-sided randomization p-value, and Cohen's dz effect size.
+- Added regression tests for deterministic results and case-pair validation.
+
+### Validation status
+- The implementation commits have triggered GitHub Actions.
+- The latest run must complete before claiming these additions pass CI.
+- These statistics are descriptive/inferential primitives; they do not replace preregistered analysis design or human calibration review.
