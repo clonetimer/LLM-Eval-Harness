@@ -81,6 +81,12 @@ def extract_inspect_tool_events(messages: Iterable[Any]) -> tuple[ToolEvent, ...
     calls: list[dict[str, Any]] = []
     results: dict[str, Any] = {}
     for message in messages:
+        for call in _field(message, "tool_calls") or []:
+            calls.append({
+                "id": str(_field(call, "id")),
+                "tool_name": str(_field(call, "function")),
+                "arguments": dict(_field(call, "arguments") or {}),
+            })
         message_type = type(message).__name__.lower()
         role = str(_field(message, "role", "")).lower()
         function = _field(message, "function")
@@ -105,7 +111,7 @@ def extract_inspect_tool_events(messages: Iterable[Any]) -> tuple[ToolEvent, ...
                 "arguments": dict(arguments) if isinstance(arguments, dict) else {"_raw": arguments},
             })
         elif is_tool_result:
-            result_id = str(call_id or _field(message, "tool_call_id", ""))
+            result_id = str(_field(message, "tool_call_id") or call_id or "")
             if result_id:
                 results[result_id] = message
 
@@ -171,7 +177,9 @@ def evaluate_trace_policy(trace: AgentTrace, policy: TracePolicy) -> dict[str, A
         event for event in trace.events
         if event.status in {"error", "rejected"}
     ]
-    if policy.require_all_calls_successful and failed:
+    if policy.require_all_calls_successful and any(
+        event.status != "success" for event in trace.events
+    ):
         violations.append("tool_call_failure")
 
     if policy.require_final_answer and not trace.final_answer.strip():
@@ -182,6 +190,7 @@ def evaluate_trace_policy(trace: AgentTrace, policy: TracePolicy) -> dict[str, A
         if any(
             later.index > failed_event.index
             and later.tool_name == failed_event.tool_name
+            and later.arguments == failed_event.arguments
             and later.status == "success"
             for later in trace.events
         ):
