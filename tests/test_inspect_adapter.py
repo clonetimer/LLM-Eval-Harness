@@ -1,4 +1,5 @@
 import asyncio
+import math
 from types import SimpleNamespace
 
 import pytest
@@ -70,5 +71,5 @@ def test_agent_scorer_refuses_agent_self_report_without_environment_outcome():
         metadata={"tool_events": []},
     )
     score = asyncio.run(scorer(state, Target(["Success"])))
-    assert score.value is None
+    assert math.isnan(score.value)
     assert score.reason == "missing_environment_task_outcome"
