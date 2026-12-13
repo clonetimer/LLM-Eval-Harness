@@ -1,5 +1,5 @@
-from pytest import approx
 import pytest
+from pytest import approx
 
 from llm_eval_harness.analysis import bootstrap_mean_interval, paired_model_comparison
 
