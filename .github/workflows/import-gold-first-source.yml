@@ -1,0 +1,44 @@
+name: Import original Gold-first source
+
+on:
+  push:
+    branches: [feat/vendor-gold-first-kernel]
+    paths:
+      - migration/original_gold_first_kernel_vendor.zip
+
+permissions:
+  contents: write
+
+jobs:
+  import-and-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/vendor-gold-first-kernel
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install minimal runtime
+        run: python -m pip install "numpy>=2,<3"
+      - name: Verify archive and import original sources
+        run: python tools/import_gold_first_vendor.py migration/original_gold_first_kernel_vendor.zip
+      - name: Generate deterministic original board fixture
+        run: python -m gold_first_eval.cli --out examples/run1 --n-items 40 --seed 9
+      - name: Run original regression suite
+        run: python tests/run_all.py
+      - name: Run independent board verifier and tamper controls
+        run: python tools/test_verify_board_negative.py examples/run1
+      - name: Remove migration transport archive
+        run: rm migration/original_gold_first_kernel_vendor.zip
+      - name: Commit imported source in one batch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/gold_first_eval tests/run_all.py tools/verify_board.py tools/test_verify_board_negative.py
+          git rm --cached --ignore-unmatch migration/original_gold_first_kernel_vendor.zip || true
+          git add -u
+          git commit -m "feat: vendor original Gold-first kernel and audit suite"
+          git push origin HEAD:feat/vendor-gold-first-kernel
