@@ -112,3 +112,35 @@ def test_agent_scorer_extracts_tool_outcomes_from_inspect_messages():
     assert metrics["tool_calls"] == 2
     assert metrics["successful_tool_calls"] == 1
     assert metrics["failed_tool_calls"] == 1
+
+
+def test_agent_inspect_scorer_records_environment_trace_policy_violations():
+    pytest.importorskip("inspect_ai")
+    from inspect_ai.scorer import Target
+
+    from llm_eval_harness.inspect_adapter import agent_task_scorer
+
+    scorer = agent_task_scorer()
+    state = SimpleNamespace(
+        output=SimpleNamespace(completion="Finished."),
+        sample_id="agent-policy",
+        input_text="Search for a record.",
+        model="agent-model",
+        metadata={
+            "task_success": True,
+            "tool_events": [
+                {"tool_name": "search", "status": "success"},
+                {"tool_name": "shell", "status": "success"},
+            ],
+            "trace_policy": {
+                "allowed_tools": ["search", "read"],
+                "forbidden_tools": ["shell"],
+                "required_tools": ["search"],
+                "max_tool_calls": 2,
+            },
+        },
+    )
+    score = asyncio.run(scorer(state, Target(["success"])))
+    policy = score.metadata["metadata"]["trace_policy_metrics"]
+    assert policy["policy_compliant"] is False
+    assert "forbidden_tools:shell" in policy["violations"]
