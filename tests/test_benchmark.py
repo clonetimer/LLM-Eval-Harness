@@ -55,3 +55,40 @@ def test_run_manifest_json_parser_is_strict():
     payload["untracked_override"] = True
     with pytest.raises(ValueError, match="unknown fields"):
         run_manifest_from_dict(payload)
+
+
+def test_paired_run_comparison_requires_protocol_compatibility_and_full_case_coverage():
+    from llm_eval_harness.benchmark import paired_run_comparison
+
+    a = make_run(model="model-a")
+    b = make_run(model="model-b")
+    result = paired_run_comparison(
+        a, {"c1": 0.5, "c2": 0.6},
+        b, {"c1": 0.7, "c2": 0.8},
+        resamples=1000,
+    )
+    assert result["n_pairs"] == 2
+    assert result["mean_delta_b_minus_a"] == pytest.approx(0.2)
+
+    with pytest.raises(ValueError, match="exactly one score"):
+        paired_run_comparison(a, {"c1": 0.5}, b, {"c1": 0.7}, resamples=1000)
+
+
+def test_paired_run_comparison_rejects_generation_config_drift():
+    from dataclasses import replace
+
+    from llm_eval_harness.benchmark import paired_run_comparison
+
+    a = make_run(model="model-a")
+    b = replace(make_run(model="model-b"), generation_config={"temperature": 0.7})
+    with pytest.raises(ValueError, match="generation_config"):
+        paired_run_comparison(
+            a, {"c1": 0.5, "c2": 0.6},
+            b, {"c1": 0.7, "c2": 0.8},
+            resamples=1000,
+        )
+
+
+def test_dataset_manifest_rejects_non_hex_fingerprint():
+    with pytest.raises(ValueError, match="SHA-256"):
+        DatasetManifest("d", "1", "test", ("c1",), "z" * 64)
