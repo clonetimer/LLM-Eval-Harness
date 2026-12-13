@@ -23,7 +23,10 @@ llm-eval = "llm_eval_harness.cli:main"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
-markers = ["inspect: requires the optional Inspect AI dependency"]
+markers = [
+  "inspect: requires the optional Inspect AI dependency",
+  "providers: requires the optional HTTP provider dependency",
+]
 
 [tool.ruff]
 line-length = 100
