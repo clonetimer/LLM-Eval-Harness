@@ -170,3 +170,29 @@ def test_judge_panel_accepts_verifiable_evidence_quote():
 
     result = asyncio.run(run())
     assert result[0].evidence == ("supported phrase",)
+
+
+def test_bradley_terry_ranks_consistent_winner_above_loser():
+    from llm_eval_harness.judges import bradley_terry_ranking
+
+    outcomes = [
+        PairwiseOutcome("1", "a", "b", "left"),
+        PairwiseOutcome("2", "a", "b", "left"),
+        PairwiseOutcome("3", "a", "c", "left"),
+        PairwiseOutcome("4", "b", "c", "left"),
+        PairwiseOutcome("5", "a", "c", "left"),
+        PairwiseOutcome("6", "b", "c", "left"),
+    ]
+    ranking = bradley_terry_ranking(["a", "b", "c"], outcomes)
+    assert ranking["a"] > ranking["b"] > ranking["c"]
+    assert sum(ranking.values()) == pytest.approx(3.0)
+
+
+def test_bradley_terry_rejects_disconnected_comparison_graph():
+    from llm_eval_harness.judges import bradley_terry_ranking
+
+    with pytest.raises(ValueError, match="disconnected"):
+        bradley_terry_ranking(
+            ["a", "b", "c"],
+            [PairwiseOutcome("1", "a", "b", "left")],
+        )
