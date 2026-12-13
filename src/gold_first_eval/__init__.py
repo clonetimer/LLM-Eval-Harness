@@ -6,12 +6,12 @@ of HAEnv's defects are structurally closed here.
 """
 
 from gold_first_eval.contract import (
+    PACK_REGISTRY,
     CoreScore,
     Gold,
     Item,
     LatentState,
     Observation,
-    PACK_REGISTRY,
     Pack,
     build_items,
 )

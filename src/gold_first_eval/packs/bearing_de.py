@@ -1,5 +1,6 @@
 """A PHM pack: single-channel drive-end vibration with injected bearing faults."""
 from __future__ import annotations
+
 from typing import Any
 
 import numpy as np
