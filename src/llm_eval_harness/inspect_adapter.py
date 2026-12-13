@@ -85,6 +85,7 @@ def agent_task_scorer():
                 events=events,
                 final_answer=state.output.completion,
                 task_success=task_success,
+                observed_effects=tuple(metadata.get("observed_effects", [])),
             )
             trace_metrics = score_trace(trace)
             policy_data = metadata.get("trace_policy")
