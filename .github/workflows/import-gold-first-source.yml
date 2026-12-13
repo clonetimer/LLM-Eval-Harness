@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   import-and-validate:
@@ -42,3 +43,4 @@ jobs:
           git add -u
           git commit -m "feat: vendor original Gold-first kernel and audit suite"
           git push origin HEAD:feat/vendor-gold-first-kernel
+          gh workflow run ci.yml --ref feat/vendor-gold-first-kernel
