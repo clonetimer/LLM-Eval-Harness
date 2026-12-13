@@ -84,9 +84,21 @@ async def run_judge_panel(
     async def invoke(backend: JudgeBackend) -> JudgeResult:
         payload = await asyncio.wait_for(backend.judge(request), timeout=timeout_seconds)
         raw = json.dumps(payload, ensure_ascii=False, sort_keys=True)
-        return parse_judge_response(
+        result = parse_judge_response(
             payload, judge_id=backend.judge_id, family=backend.family, raw_response=raw
         )
+        if request.evidence_required:
+            if not result.evidence:
+                raise ValueError(f"judge {backend.judge_id} omitted required evidence")
+            unsupported = [
+                quote for quote in result.evidence
+                if not quote.strip() or quote not in request.response
+            ]
+            if unsupported:
+                raise ValueError(
+                    f"judge {backend.judge_id} supplied evidence not present in the response"
+                )
+        return result
 
     return tuple(await asyncio.gather(*(invoke(backend) for backend in backends)))
 
