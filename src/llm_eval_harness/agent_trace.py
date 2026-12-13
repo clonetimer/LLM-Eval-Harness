@@ -147,6 +147,8 @@ class TracePolicy:
     require_all_calls_successful: bool = False
     require_final_answer: bool = True
     required_effects: tuple[str, ...] = ()
+    max_calls_per_tool: int | None = None
+    required_tool_sequence: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if set(self.allowed_tools) & set(self.forbidden_tools):
