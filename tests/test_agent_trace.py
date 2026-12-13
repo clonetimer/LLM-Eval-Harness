@@ -1,4 +1,4 @@
-import json\nfrom dataclasses import dataclass
+from dataclasses import dataclass
 
 from llm_eval_harness.agent_trace import (
     AgentTrace,
@@ -40,7 +40,7 @@ def test_extract_inspect_tool_events_pairs_calls_with_results():
 
 def test_extract_inspect_tool_events_accepts_mapping_messages():
     messages = [
-        {"role": "assistant", "id": "x", "function": "lookup", "arguments": "{\\"id\\": 4}"},
+        {"role": "assistant", "id": "x", "function": "lookup", "arguments": {"id": 4}},
         {"role": "tool", "tool_call_id": "x", "content": "found"},
     ]
     events = extract_inspect_tool_events(messages)
