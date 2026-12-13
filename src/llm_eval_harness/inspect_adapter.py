@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .agent_trace import AgentTrace, normalize_tool_events, score_trace
+from .agent_trace import AgentTrace, extract_inspect_tool_events, normalize_tool_events, score_trace
 from .audit import ItemAudit, content_hash
 
 
@@ -68,7 +68,11 @@ def agent_task_scorer():
                     explanation="Agent task scoring requires an environment-verified task_success boolean.",
                 )
 
-            events = normalize_tool_events(metadata.get("tool_events", []))
+            events = (
+                normalize_tool_events(metadata["tool_events"])
+                if "tool_events" in metadata
+                else extract_inspect_tool_events(getattr(state, "messages", []))
+            )
             trace = AgentTrace(
                 task_id=str(getattr(state, "sample_id", "unknown")),
                 events=events,
