@@ -39,8 +39,9 @@ python tools/verify_board.py examples/run1
 ```
 
 Observed results in CPython 3.13.5:
-- Original test runner: **41/41 passed, 0 failed** after generating the required board fixture.
-- Independent board verifier: **160 rows**, four models, all model means exactly recomputed from the published per-item CSV.
+- Original test runner: **41/41 passed, 0 failed** after generating the required board fixture. Re-run on 2026-12-13 07:27 UTC produced the same result.
+- Re-run generated board fingerprint: `74ae89ad0f2e19c1`; this is a newly generated validation run and is distinct from the original archived example board fingerprint.
+- Independent board verifier: **160 rows**, four models, all model means exactly recomputed from the published per-item CSV. Re-run produced exact zero deltas for all four means.
 - Reproduced model means:
   - `chance_uniform`: 0.325000
   - `measured_envelope`: 0.900000
@@ -48,6 +49,18 @@ Observed results in CPython 3.13.5:
   - `oracle`: 1.000000
 
 These are internal synthetic-pack consistency results, not real-world PHM accuracy claims.
+
+## CI status of the new repository
+
+At the time of this audit update, the current new-framework commit `f3059b6017bf891bc3b340d6a9480b1a0406cd25` passes GitHub Actions Run #199:
+- Core: 43 passed, 1 skipped, 6 deselected; Ruff passed.
+- Inspect integration: 6 passed; Inspect AI 0.3.297 imported successfully.
+- Provider adapter: 1 passed; Ruff passed.
+- Dashboard: 4 passed.
+
+Run URL: https://github.com/clonetimer/LLM-Eval-Harness/actions/runs/49081682024
+
+This CI validates the new framework's current tests. It does **not** yet run the original 41-test Gold-first suite or independent verifier from the repository checkout.
 
 ## Migration status
 
