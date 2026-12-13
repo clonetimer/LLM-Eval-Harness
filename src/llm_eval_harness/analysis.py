@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import random
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 
 def bootstrap_mean_interval(
@@ -90,3 +90,57 @@ def subgroup_summary(
         }
         for group, values in sorted(grouped.items())
     }
+
+
+def stratified_bootstrap_mean_interval(
+    values: Sequence[float],
+    strata: Sequence[str],
+    *,
+    confidence: float = 0.95,
+    resamples: int = 4000,
+    seed: int = 0,
+) -> tuple[float, float]:
+    """Bootstrap within predeclared strata while preserving each stratum's sample size."""
+    if not values or len(values) != len(strata):
+        raise ValueError("stratified bootstrap requires equally sized non-empty values and strata")
+    if not 0 < confidence < 1:
+        raise ValueError("confidence must be between 0 and 1")
+    if resamples < 100:
+        raise ValueError("resamples must be at least 100")
+
+    grouped: dict[str, list[float]] = {}
+    for value, stratum in zip(values, strata, strict=True):
+        grouped.setdefault(stratum, []).append(value)
+    rng = random.Random(seed)
+    n_total = len(values)
+    means = []
+    for _ in range(resamples):
+        sampled = []
+        for stratum in sorted(grouped):
+            group = grouped[stratum]
+            sampled.extend(rng.choice(group) for _ in range(len(group)))
+        means.append(sum(sampled) / n_total)
+    means.sort()
+    alpha = (1 - confidence) / 2
+    return (
+        means[int(alpha * resamples)],
+        means[min(resamples - 1, int((1 - alpha) * resamples))],
+    )
+
+
+def holm_bonferroni(p_values: Mapping[str, float]) -> dict[str, float]:
+    """Return Holm step-down adjusted p-values, keyed by the original hypothesis id."""
+    if not p_values:
+        raise ValueError("at least one p-value is required")
+    if any(not 0 <= value <= 1 for value in p_values.values()):
+        raise ValueError("p-values must be in [0, 1]")
+
+    ordered = sorted(p_values.items(), key=lambda item: (item[1], item[0]))
+    count = len(ordered)
+    adjusted: dict[str, float] = {}
+    running_max = 0.0
+    for rank, (hypothesis, p_value) in enumerate(ordered):
+        candidate = min(1.0, (count - rank) * p_value)
+        running_max = max(running_max, candidate)
+        adjusted[hypothesis] = running_max
+    return adjusted
