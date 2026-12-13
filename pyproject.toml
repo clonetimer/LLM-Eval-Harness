@@ -33,4 +33,4 @@ line-length = 100
 target-version = "py313"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/llm_eval_harness"]
+packages = ["src/llm_eval_harness", "src/gold_first_eval"]
