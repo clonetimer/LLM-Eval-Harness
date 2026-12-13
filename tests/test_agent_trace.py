@@ -108,3 +108,26 @@ def test_trace_policy_requires_environment_verified_side_effects():
     assert passed["policy_compliant"]
     assert not failed["policy_compliant"]
     assert "missing_required_effects:remote_record_updated:42" in failed["violations"]
+
+
+def test_trace_policy_enforces_per_tool_budget_and_ordered_tool_sequence():
+    trace = AgentTrace(
+        "ordered-task",
+        (
+            ToolEvent(0, "search", {}, "success"),
+            ToolEvent(1, "search", {}, "success"),
+            ToolEvent(2, "read", {}, "success"),
+            ToolEvent(3, "write", {}, "success"),
+        ),
+        "Done",
+        task_success=True,
+    )
+    result = evaluate_trace_policy(
+        trace,
+        TracePolicy(
+            max_calls_per_tool=1,
+            required_tool_sequence=("search", "read", "write"),
+        ),
+    )
+    assert "per_tool_budget_exceeded:search" in result["violations"]
+    assert result["policy_compliant"] is False
