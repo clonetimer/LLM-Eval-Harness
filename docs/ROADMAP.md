@@ -102,3 +102,22 @@
 The workbench is a review interface, not the authority for scoring. The original Gold-first kernel, per-item audit records, provenance, compatibility, leakage checks, and release gates remain authoritative.
 
 No merge to `main` or public release until P0 exit criteria pass.
+
+
+## P1–P3 follow-up — 2026-12-13
+
+### P1 judge evidence integrity
+- LLM judge results are schema-validated.
+- When a Rubric criterion requires evidence, every judge must provide at least one non-empty quotation.
+- Each quotation must be an exact substring of the candidate response; fabricated or missing evidence rejects the judge result.
+- This is a source-grounding check, not a proof that the quoted source supports the claim. Semantic entailment remains a separate review dimension.
+
+### P3 protocol-safe paired comparison
+- Dataset and run fingerprints now validate hexadecimal SHA-256 syntax, not only digest length.
+- Comparison compatibility includes generation configuration as well as dataset content, split, item IDs, Rubric, scorer, judge configuration, and pack fingerprint.
+- `paired_run_comparison` requires exact manifest item coverage for both models and validates all scores.
+- The existing dashboard still has a single-manifest upload path; multi-run compatibility enforcement in the UI remains a follow-up.
+
+### Current scope boundary
+- P1–P3 remain implementation slices, not final research-grade acceptance.
+- The original Gold-first source migration and CI integration remain separate P0 blockers.
