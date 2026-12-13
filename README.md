@@ -16,6 +16,8 @@ Gold-first evaluation infrastructure for general LLM content and agent tasks, wi
 2. Agent task evaluation: task completion, tool-use validity, trajectory quality, policy compliance, and final-answer quality.
 3. Audit and governance: immutable run manifests, per-item records, metric/rubric versions, reproducible aggregation, and publish gates.
 
-## Status
+## Development status
 
-Project bootstrap. See [Project Charter](docs/PROJECT_CHARTER.md), [Roadmap](docs/ROADMAP.md), and [Inspect Integration](docs/INSPECT_INTEGRATION.md).
+The current branch contains the repository charter, initial audit/rubric/agent primitives, and an Inspect AI deterministic Gold scorer adapter. It does **not** yet contain the full migration of the original `gold_first_eval` package (contract, metrics, scoring, leakage, provenance, board, pipeline, and PHM pack). That migration remains a P0 requirement; the project must not be described as feature-complete until it is committed and tested.
+
+See [Project Charter](docs/PROJECT_CHARTER.md), [Architecture](docs/ARCHITECTURE.md), [Roadmap](docs/ROADMAP.md), and [Inspect Integration](docs/INSPECT_INTEGRATION.md).
