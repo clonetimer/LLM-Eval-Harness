@@ -8,6 +8,7 @@ import pandas as pd
 import streamlit as st
 
 from llm_eval_harness import analysis, audit, rubric_io
+from llm_eval_harness.benchmark import run_manifest_from_dict, manifest_sha256
 
 
 st.set_page_config(page_title="LLM Evaluation Workbench", layout="wide")
@@ -71,6 +72,36 @@ if rubric_upload is not None:
         )
     except (ValueError, TypeError, UnicodeDecodeError) as exc:
         st.sidebar.error(f"Invalid Rubric: {exc}")
+
+manifest_upload = st.sidebar.file_uploader("Optional run manifest JSON", type=["json"], key="run-manifest")
+if manifest_upload is not None:
+    try:
+        manifest_payload = json.loads(manifest_upload.getvalue().decode("utf-8"))
+        run_manifest = run_manifest_from_dict(manifest_payload)
+        st.sidebar.success(f"Run manifest valid: {run_manifest.run_id}")
+        st.subheader("Run provenance")
+        st.json({
+            "run_id": run_manifest.run_id,
+            "model_id": run_manifest.model_id,
+            "dataset_id": run_manifest.dataset.dataset_id,
+            "dataset_version": run_manifest.dataset.version,
+            "dataset_split": run_manifest.dataset.split,
+            "dataset_items": len(run_manifest.dataset.item_ids),
+            "rubric": f"{run_manifest.rubric_id} v{run_manifest.rubric_version}",
+            "scorer_version": run_manifest.scorer_version,
+            "manifest_sha256": manifest_sha256(run_manifest),
+        })
+        manifest_download = json.dumps(
+            manifest_payload, ensure_ascii=False, sort_keys=True, indent=2
+        )
+        st.download_button(
+            "Download normalized run manifest",
+            manifest_download.encode("utf-8"),
+            f"{run_manifest.run_id}-manifest.json",
+            "application/json",
+        )
+    except (ValueError, TypeError, UnicodeDecodeError, KeyError) as exc:
+        st.sidebar.error(f"Invalid run manifest: {exc}")
 
 models = sorted({row.model for row in records})
 selected_models = st.sidebar.multiselect("Models", models, default=models)
