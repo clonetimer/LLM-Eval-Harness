@@ -78,13 +78,13 @@ Not yet complete:
 
 ## CI evidence
 
-GitHub Actions Run #121:
+GitHub Actions Run #123:
 - Core: Ruff passed; 29 passed, 1 skipped, 5 deselected.
 - Inspect integration: Inspect AI 0.3.297 import and 5 tests passed.
 - Provider adapter: Ruff passed; 1 mocked HTTP test passed.
 - Dashboard: compile and 4 tests passed.
 
-Run URL: https://github.com/clonetimer/LLM-Eval-Harness/actions/runs/49075392944
+Run URL: https://github.com/clonetimer/LLM-Eval-Harness/actions/runs/49075504570
 
 ## Release boundary
 
