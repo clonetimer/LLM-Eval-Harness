@@ -126,3 +126,111 @@ def build_blinded_pairwise_request(
         "criterion_id": criterion_id,
         "criterion_description": criterion_description,
     }
+
+
+@dataclass(frozen=True)
+class PairwiseAssignment:
+    pair_id: str
+    candidate_a_id: str
+    candidate_b_id: str
+    left_candidate_id: str
+    right_candidate_id: str
+    left_response: str
+    right_response: str
+
+    def __post_init__(self) -> None:
+        if not self.pair_id or not self.candidate_a_id or not self.candidate_b_id:
+            raise ValueError("pair and candidate identifiers are required")
+        if self.candidate_a_id == self.candidate_b_id:
+            raise ValueError("pairwise candidates must be distinct")
+        if {self.left_candidate_id, self.right_candidate_id} != {
+            self.candidate_a_id, self.candidate_b_id
+        }:
+            raise ValueError("left/right candidate ids must be a permutation of A/B")
+
+
+@dataclass(frozen=True)
+class PairwiseOutcome:
+    pair_id: str
+    left_candidate_id: str
+    right_candidate_id: str
+    winner: str
+
+    def __post_init__(self) -> None:
+        if self.winner not in {"left", "right", "tie"}:
+            raise ValueError("winner must be left, right, or tie")
+
+
+def randomize_pairwise_assignment(
+    *,
+    pair_id: str,
+    candidate_a_id: str,
+    candidate_b_id: str,
+    response_a: str,
+    response_b: str,
+    seed: int,
+) -> PairwiseAssignment:
+    """Randomize display order deterministically and retain the hidden mapping."""
+    import random
+
+    if not response_a or not response_b or response_a == response_b:
+        raise ValueError("pairwise judging requires distinct non-empty responses")
+    if candidate_a_id == candidate_b_id:
+        raise ValueError("candidate ids must be distinct")
+    if random.Random(seed).getrandbits(1):
+        return PairwiseAssignment(
+            pair_id, candidate_a_id, candidate_b_id,
+            candidate_a_id, candidate_b_id, response_a, response_b,
+        )
+    return PairwiseAssignment(
+        pair_id, candidate_a_id, candidate_b_id,
+        candidate_b_id, candidate_a_id, response_b, response_a,
+    )
+
+
+def position_bias_report(outcomes: Sequence[PairwiseOutcome]) -> dict[str, float | int]:
+    """Measure left/right preference; ties are reported but excluded from preference rate."""
+    if not outcomes:
+        raise ValueError("position-bias analysis requires at least one outcome")
+    left = sum(item.winner == "left" for item in outcomes)
+    right = sum(item.winner == "right" for item in outcomes)
+    ties = sum(item.winner == "tie" for item in outcomes)
+    decisive = left + right
+    left_rate = left / decisive if decisive else 0.5
+    return {
+        "n_total": len(outcomes),
+        "n_decisive": decisive,
+        "n_left_wins": left,
+        "n_right_wins": right,
+        "n_ties": ties,
+        "left_win_rate": left_rate,
+        "absolute_position_bias": abs(left_rate - 0.5) * 2,
+    }
+
+
+def pairwise_win_matrix(
+    candidate_ids: Sequence[str],
+    outcomes: Sequence[PairwiseOutcome],
+) -> dict[str, dict[str, int]]:
+    """Map each pairwise winner back to candidate identity, not display position."""
+    ids = tuple(candidate_ids)
+    if len(ids) != len(set(ids)) or not ids:
+        raise ValueError("candidate_ids must be unique and non-empty")
+    matrix = {a: {b: 0 for b in ids if b != a} for a in ids}
+    for outcome in outcomes:
+        if outcome.left_candidate_id not in matrix or outcome.right_candidate_id not in matrix:
+            raise ValueError("outcome references an unknown candidate")
+        if outcome.left_candidate_id == outcome.right_candidate_id:
+            raise ValueError("outcome candidate ids must be distinct")
+        if outcome.winner == "tie":
+            continue
+        winner = (
+            outcome.left_candidate_id if outcome.winner == "left"
+            else outcome.right_candidate_id
+        )
+        loser = (
+            outcome.right_candidate_id if outcome.winner == "left"
+            else outcome.left_candidate_id
+        )
+        matrix[winner][loser] += 1
+    return matrix
