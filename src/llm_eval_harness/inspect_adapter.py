@@ -93,6 +93,15 @@ def agent_task_scorer():
                 if not isinstance(policy_data, dict):
                     raise TypeError("trace_policy metadata must be an object")
                 policy_metrics = evaluate_trace_policy(trace, TracePolicy(**policy_data))
+            policy_pass = policy_metrics is None or policy_metrics["policy_compliant"]
+            final_score = 1.0 if task_success and policy_pass else 0.0
+            rationale = (
+                "Environment task outcome and declared trace policy both passed."
+                if task_success and policy_pass
+                else "Environment task outcome failed."
+                if not task_success
+                else "Environment task succeeded, but the declared tool-use policy was violated."
+            )
             audit = ItemAudit(
                 case_id=str(getattr(state, "sample_id", "unknown")),
                 model=str(getattr(state, "model", "inspect-model")),
@@ -101,8 +110,8 @@ def agent_task_scorer():
                 rubric_version="agent-task/1",
                 scorer_version="inspect-agent-task/1",
                 status="scored",
-                score=1.0 if task_success else 0.0,
-                rationale="Task outcome is supplied by the evaluation environment, not self-reported by the agent.",
+                score=final_score,
+                rationale=rationale,
                 metadata={
                     "trace_metrics": trace_metrics,
                     "trace_policy_metrics": policy_metrics,
