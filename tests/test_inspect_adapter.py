@@ -144,3 +144,5 @@ def test_agent_inspect_scorer_records_environment_trace_policy_violations():
     policy = score.metadata["metadata"]["trace_policy_metrics"]
     assert policy["policy_compliant"] is False
     assert "forbidden_tools:shell" in policy["violations"]
+    assert score.value == 0.0
+    assert "policy was violated" in score.explanation
