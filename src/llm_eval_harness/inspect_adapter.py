@@ -42,7 +42,7 @@ def gold_exact_scorer():
             )
         return score
 
-    return gold_exact_scorer_factory(gold_exact)
+    return gold_exact()
 
 
 def agent_task_scorer():
@@ -97,8 +97,3 @@ def agent_task_scorer():
         return score
 
     return agent_task()
-
-
-def gold_exact_scorer_factory(decorator):
-    """Call the current Inspect scorer decorator without depending on its wrapper shape."""
-    return decorator()
