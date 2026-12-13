@@ -1,6 +1,6 @@
 # P1–P4 Implementation and Acceptance Record
 
-Date: 2026-12-13
+Date: 2026-12-13 (follow-up implementation)
 
 Branch: `feat/inspect-ai-gold-first-foundation`
 
@@ -89,3 +89,23 @@ Run URL: https://github.com/clonetimer/LLM-Eval-Harness/actions/runs/49075504570
 ## Release boundary
 
 P1–P4 have working first implementation slices, but the project is not release-ready. P0 remains open until the complete original `gold_first_eval` kernel and regression suite are migrated, dependency locks are finalized, and a real Inspect model run is independently audited end-to-end.
+
+
+## Follow-up implementation evidence
+
+Additional P1-P4 code was added after the initial Run #123 acceptance:
+- `judges.py`: deterministic randomized pairwise presentation, explicit candidate identity mapping, position-bias report, and win matrix.
+- `agent_trace.py` and `inspect_adapter.py`: tool-use policy checks and recovery metrics carried into Inspect scorer audit metadata.
+- `analysis.py`: stratified bootstrap and Holm multiple-comparison correction.
+- `rubric_io.py` and `dashboard_app.py`: strict Rubric JSON import/export, preview, Agent trajectory display, and filtered JSONL export.
+
+These additions require a new CI run; Run #123 validates the previous code state and must not be used as evidence for the follow-up changes.
+
+## P0 source recovery evidence
+
+The original archive has now been recovered and re-run locally:
+- Original archive SHA-256: `a135a67a9794b6196623bc72a19ea676492fa79b1058bbce3ca864fba81cf698`.
+- Original runner: 41/41 passed.
+- Independent board verifier: 160 rows, four model means exactly recomputed from `per_item.csv`.
+
+This is source recovery and local reproduction only. The original modules/test runner have not yet been committed as importable project source, so P0 remains open.
