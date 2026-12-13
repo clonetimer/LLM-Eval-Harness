@@ -9,11 +9,11 @@ from .audit import ItemAudit, content_hash
 def gold_exact_scorer():
     """Create a deterministic exact-match Inspect scorer against Target.text."""
     try:
-        from inspect_ai.scorer import Score, scorer
+        from inspect_ai.scorer import Score, mean, scorer, stderr
     except ImportError as exc:  # pragma: no cover - exercised in minimal installs
         raise RuntimeError("Install the 'inspect' extra to use Inspect AI adapters") from exc
 
-    @scorer()
+    @scorer(metrics=[mean(), stderr()])
     def gold_exact():
         async def score(state: Any, target: Any) -> Score:
             output = state.output.completion
