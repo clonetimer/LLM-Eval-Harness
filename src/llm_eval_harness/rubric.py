@@ -1,7 +1,7 @@
 """Versioned rubrics, evidence checks, and conservative judge-panel reduction."""
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 
@@ -72,6 +72,7 @@ def score_rubric(
     results: Iterable[CriterionResult],
     *,
     minimum_coverage: float = 1.0,
+    evidence_sources: Mapping[str, str] | None = None,
 ) -> RubricResult:
     rows = tuple(results)
     by_id = {row.criterion_id: row for row in rows}
@@ -83,10 +84,22 @@ def score_rubric(
     if not 0 <= minimum_coverage <= 1:
         raise ValueError("minimum_coverage must be in [0, 1]")
 
+    def is_measured(criterion: Criterion) -> bool:
+        result = by_id[criterion.criterion_id]
+        if result.status != "scored":
+            return False
+        if not criterion.requires_evidence:
+            return True
+        if not result.evidence or evidence_sources is None:
+            return False
+        return all(
+            evidence.source in evidence_sources
+            and validate_evidence(evidence, evidence_sources[evidence.source])
+            for evidence in result.evidence
+        )
+
     weight_total = sum(c.weight for c in rubric.criteria)
-    measured_weight = sum(
-        c.weight for c in rubric.criteria if by_id[c.criterion_id].status == "scored"
-    )
+    measured_weight = sum(c.weight for c in rubric.criteria if is_measured(c))
     coverage = measured_weight / weight_total
     if coverage < minimum_coverage or measured_weight == 0:
         return RubricResult("unscored", None, coverage, rows)
@@ -94,7 +107,7 @@ def score_rubric(
     weighted = sum(
         c.weight * by_id[c.criterion_id].score
         for c in rubric.criteria
-        if by_id[c.criterion_id].status == "scored"
+        if is_measured(c)
     )
     return RubricResult("scored", weighted / measured_weight, coverage, rows)
 
