@@ -144,3 +144,30 @@ def holm_bonferroni(p_values: Mapping[str, float]) -> dict[str, float]:
         running_max = max(running_max, candidate)
         adjusted[hypothesis] = running_max
     return adjusted
+
+
+def paired_stratified_model_comparison(
+    model_a: dict[str, float],
+    model_b: dict[str, float],
+    strata_by_case: dict[str, str],
+    *,
+    confidence: float = 0.95,
+    resamples: int = 4000,
+    seed: int = 0,
+) -> dict[str, float | int]:
+    """Paired B−A bootstrap, resampling case deltas within predeclared strata."""
+    if not model_a or set(model_a) != set(model_b) or set(model_a) != set(strata_by_case):
+        raise ValueError("paired stratified comparison requires identical case ids and strata")
+    deltas = [model_b[key] - model_a[key] for key in sorted(model_a)]
+    strata = [strata_by_case[key] for key in sorted(model_a)]
+    low, high = stratified_bootstrap_mean_interval(
+        deltas, strata, confidence=confidence, resamples=resamples, seed=seed
+    )
+    return {
+        "n_pairs": len(deltas),
+        "mean_delta_b_minus_a": sum(deltas) / len(deltas),
+        "confidence_low": low,
+        "confidence_high": high,
+        "confidence": confidence,
+        "n_strata": len(set(strata)),
+    }
