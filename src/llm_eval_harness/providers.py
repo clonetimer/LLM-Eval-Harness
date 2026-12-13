@@ -76,13 +76,13 @@ class OpenAICompatibleJudgeBackend:
             body = response.json()
             content = body["choices"][0]["message"]["content"]
             if not isinstance(content, str):
-                raise ValueError("judge provider returned non-text message content")
+                raise TypeError("judge provider returned non-text message content")
             try:
                 result = json.loads(content)
             except json.JSONDecodeError as exc:
                 raise ValueError("judge provider returned invalid JSON content") from exc
             if not isinstance(result, dict):
-                raise ValueError("judge provider JSON response must be an object")
+                raise TypeError("judge provider JSON response must be an object")
             return result
         finally:
             if owns_client:
