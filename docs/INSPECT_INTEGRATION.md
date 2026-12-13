@@ -4,6 +4,12 @@
 
 Inspect AI owns task execution primitives (Task, Dataset, Solver, Scorer, evaluation orchestration). LLM-Eval-Harness owns evaluation contracts, Gold-first policy, per-item audit schema, provenance, aggregation, and publication gates.
 
+## Implemented adapter
+
+`gold_exact_scorer()` is an Inspect-native custom Scorer. It compares `TaskState.output.completion` against `Target.text`, returns a numeric score, and attaches an audit record in Inspect Score metadata. The record includes case id, model identifier, input/output fingerprints, rubric/scorer versions, and deterministic-Gold provenance.
+
+The scorer uses Inspect's `@scorer(metrics=[mean(), stderr()])` API. The adapter is tested against the pinned Inspect AI 0.3.297 dependency in CI.
+
 ## Adapter design
 
 - Convert a Harness case into an Inspect Sample without discarding stable case identifiers or metadata.
@@ -27,10 +33,9 @@ An agent task retains the ordered interaction trajectory. Tool calls are not tre
 - Add an integration smoke test against the minimum and latest supported versions.
 - Preserve the framework-independent core so another Harness can be added without changing evaluation contracts.
 
-## P0 validation
+## Remaining P0 validation
 
-1. Import the adapter with the Inspect extra installed.
-2. Execute one deterministic content sample.
-3. Execute one agent sample with at least one successful and one failed tool event.
-4. Export per-item audit records and verify aggregation.
-5. Verify invalid provenance or missing required audit fields block publication.
+1. Migrate the complete original Gold-first kernel and regression suite.
+2. Execute a real Inspect task with a configured model provider.
+3. Export and independently verify per-item audit records and aggregate metrics.
+4. Verify invalid provenance or missing required audit fields block publication.
