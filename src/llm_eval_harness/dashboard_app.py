@@ -2,13 +2,12 @@
 from __future__ import annotations
 
 import json
-from io import StringIO
 
 import pandas as pd
 import streamlit as st
 
-from llm_eval_harness.audit import ItemAudit, aggregate, publish_gate
 from llm_eval_harness.analysis import paired_model_comparison
+from llm_eval_harness.audit import ItemAudit, aggregate, publish_gate
 
 
 st.set_page_config(page_title="LLM Evaluation Workbench", layout="wide")
