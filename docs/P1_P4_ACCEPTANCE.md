@@ -1,0 +1,91 @@
+# P1–P4 Implementation and Acceptance Record
+
+Date: 2026-12-13
+
+Branch: `feat/inspect-ai-gold-first-foundation`
+
+## P1 — General content evaluation
+
+Implemented:
+- Versioned Rubric and Criterion contracts with weights, anchors, and evidence requirements.
+- Criterion-level results and weighted aggregation with explicit scoring coverage.
+- Evidence quote verification against declared source text; evidence-required criteria cannot score when their evidence is absent or unverifiable.
+- Async, provider-agnostic judge orchestration with timeout and unique judge identity checks.
+- OpenAI-compatible Chat Completions backend using JSON response mode and an explicit untrusted-input boundary.
+- Multi-family judge reduction with explicit `unscored` and `disagreement` outcomes.
+- Human/expert anchor calibration using MAE and tolerance rate; exact agreement and Cohen's kappa helpers.
+
+Validation:
+- Mocked HTTP provider test passes without requiring a live provider key.
+- Rubric missing-evidence, weighted-score, independent-family, and disagreement tests pass.
+
+Not yet complete:
+- Pairwise preference aggregation and position-bias experiments.
+- Persistent calibration/anchor-set management and adjudication workflow.
+- External provider live smoke test and prompt-injection red-team suite.
+
+## P2 — Agent task evaluation
+
+Implemented:
+- Ordered tool event contract with explicit success/error/rejected/unknown outcomes.
+- Inspect-style tool call/result pairing from message transcripts.
+- Inspect-native Agent Scorer that requires an environment-verified `task_success` boolean; agent self-report is not accepted as task ground truth.
+- Tool success/failure metrics preserved in per-item audit metadata.
+
+Validation:
+- Positive and negative Agent Scorer cases pass.
+- Transcript extraction test confirms successful, failed, and unresolved tool calls are distinguished.
+
+Not yet complete:
+- End-to-end multi-turn Inspect task using a real agent solver and real tool execution.
+- Environment fixture/replay, constraint adherence, recovery, side-effect and policy compliance metrics.
+
+## P3 — Statistics and reporting
+
+Implemented:
+- Reproducible bootstrap mean confidence intervals.
+- Paired model comparison with strict case-ID equality.
+- Exact agreement, Cohen's kappa, and subgroup score summaries.
+- Machine-readable per-item audit records and deterministic aggregate fingerprints.
+- Static HTML report with HTML escaping and explicit coverage display.
+
+Validation:
+- Statistical tests verify deterministic bootstrap results, paired comparison rules, agreement, and subgroup summaries.
+- HTML report tests verify empty-run rejection and escaping of untrusted model content.
+
+Not yet complete:
+- Stratified bootstrap, multiple-comparison handling, compatibility enforcement across dataset/rubric versions, and richer benchmark registry.
+
+## P4 — Visual evaluation workbench
+
+Implemented:
+- Optional Streamlit local dashboard.
+- JSONL upload and model/status filters.
+- Coverage, scored count, mean score, and publication gate display.
+- Model comparison table/chart and paired B−A comparison.
+- Per-item audit table and case-level input/output/rationale/evidence inspection.
+- Filtered CSV export.
+- CLI: `llm-eval report` and `llm-eval dashboard`.
+- Synthetic demo run under `examples/demo/per_item.jsonl`.
+
+Validation:
+- Dashboard dependency installation and Python compilation pass in CI.
+- CLI/report tests pass.
+- Demo fixture is explicitly labelled synthetic and is not benchmark evidence.
+
+Not yet complete:
+- Dataset/rubric editing, Inspect run launch/status, trajectory timeline, judge adjudication controls, persisted run registry, and downloadable audit bundle.
+
+## CI evidence
+
+GitHub Actions Run #121:
+- Core: Ruff passed; 29 passed, 1 skipped, 5 deselected.
+- Inspect integration: Inspect AI 0.3.297 import and 5 tests passed.
+- Provider adapter: Ruff passed; 1 mocked HTTP test passed.
+- Dashboard: compile and 4 tests passed.
+
+Run URL: https://github.com/clonetimer/LLM-Eval-Harness/actions/runs/49075392944
+
+## Release boundary
+
+P1–P4 have working first implementation slices, but the project is not release-ready. P0 remains open until the complete original `gold_first_eval` kernel and regression suite are migrated, dependency locks are finalized, and a real Inspect model run is independently audited end-to-end.
