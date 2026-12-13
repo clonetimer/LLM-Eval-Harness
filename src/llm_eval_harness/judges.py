@@ -276,6 +276,7 @@ def bradley_terry_ranking(
     *,
     max_iterations: int = 10_000,
     tolerance: float = 1e-10,
+    prior_strength: float = 0.5,
 ) -> dict[str, float]:
     """Estimate Bradley–Terry strengths with MM updates; ties count as half-wins.
 
@@ -287,8 +288,8 @@ def bradley_terry_ranking(
         raise ValueError("at least two unique candidate ids are required")
     if not outcomes:
         raise ValueError("at least one pairwise outcome is required")
-    if max_iterations < 1 or tolerance <= 0:
-        raise ValueError("invalid solver convergence settings")
+    if max_iterations < 1 or tolerance <= 0 or prior_strength <= 0:
+        raise ValueError("invalid solver convergence settings or prior_strength")
 
     index = {candidate: i for i, candidate in enumerate(ids)}
     wins = [[0.0 for _ in ids] for _ in ids]
@@ -321,6 +322,15 @@ def bradley_terry_ranking(
             frontier.append(neighbour)
     if len(reached) != len(ids):
         raise ValueError("comparison graph is disconnected; ranking is not identifiable")
+
+    # Symmetric pseudo-wins regularize complete-separation cases.
+    for i in range(len(ids)):
+        for j in range(i + 1, len(ids)):
+            if games[i][j] > 0:
+                wins[i][j] += prior_strength
+                wins[j][i] += prior_strength
+                games[i][j] += 2 * prior_strength
+                games[j][i] += 2 * prior_strength
 
     strengths = [1.0 for _ in ids]
     for _ in range(max_iterations):
