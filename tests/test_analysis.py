@@ -83,3 +83,16 @@ def test_paired_stratified_comparison_rejects_missing_strata():
         paired_stratified_model_comparison(
             {"a": 0.2}, {"a": 0.3}, {"b": "easy"}, resamples=1000
         )
+
+
+def test_paired_permutation_test_is_seeded_and_reports_effect_size():
+    from llm_eval_harness.analysis import paired_permutation_test
+
+    a = {"1": 0.2, "2": 0.3, "3": 0.4, "4": 0.5}
+    b = {"1": 0.3, "2": 0.4, "3": 0.5, "4": 0.6}
+    first = paired_permutation_test(a, b, permutations=1000, seed=19)
+    second = paired_permutation_test(a, b, permutations=1000, seed=19)
+    assert first == second
+    assert first["mean_delta_b_minus_a"] == approx(0.1)
+    assert first["cohen_dz"] > 0
+    assert 0 <= first["p_value_two_sided"] <= 1
