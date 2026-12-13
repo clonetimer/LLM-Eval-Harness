@@ -8,6 +8,7 @@
 - Rubric definitions, weighted scoring, evidence quote verification, and independent-family judge panel reduction.
 - Framework-neutral Agent tool trace normalization and deterministic tool outcome metrics.
 - Inspect AI deterministic Gold exact-match Scorer adapter.
+- Inspect-native Agent task Scorer using environment-verified outcomes and sample metadata.
 - CI core and Inspect integration jobs; Inspect AI 0.3.297 is pinned as an optional dependency.
 
 **Still required before P0 can close**
@@ -40,18 +41,18 @@
 - Task-success and tool-success profile metrics.
 
 **Remaining**
-- Inspect-native trajectory extraction and scorer integration.
-- Task success, constraint adherence, recovery, and policy-compliance scoring.
+- Extract tool events from declared Inspect Sample metadata; validate a full task log with actual tool transcript events.
+- Constraint adherence, recovery, and policy-compliance scoring.
 - Environment-aware task fixtures and reproducible replay metadata.
 - End-to-end multi-turn Agent task with successful and failed tool calls.
 
 ## P3 — Analysis and reporting
 
 **Implemented slice**
-- Deterministic bootstrap confidence intervals.
+- Deterministic bootstrap confidence intervals and paired model comparison.
 - Paired model comparison with strict case-id matching.
 - Machine-readable per-item audit aggregation.
-- Static HTML summary and per-item report with HTML escaping.
+- Static HTML summary and per-item report with HTML escaping (first non-interactive workbench artifact).
 
 **Remaining**
 - Judge agreement statistics, subgroup analysis, and benchmark compatibility rules.
