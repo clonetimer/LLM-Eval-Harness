@@ -40,3 +40,50 @@ def test_extract_inspect_tool_events_accepts_mapping_messages():
     events = extract_inspect_tool_events(messages)
     assert events[0].arguments == {"id": 4}
     assert events[0].status == "success"
+
+
+def test_trace_policy_reports_forbidden_tools_budget_and_missing_tools():
+    from llm_eval_harness.agent_trace import AgentTrace, TracePolicy, ToolEvent, evaluate_trace_policy
+
+    trace = AgentTrace(
+        "task-policy",
+        (
+            ToolEvent(0, "search", {}, "success"),
+            ToolEvent(1, "shell", {}, "success"),
+        ),
+        "Completed",
+        task_success=True,
+    )
+    result = evaluate_trace_policy(
+        trace,
+        TracePolicy(
+            allowed_tools=("search", "read"),
+            forbidden_tools=("shell",),
+            required_tools=("search", "read"),
+            max_tool_calls=1,
+        ),
+    )
+    assert not result["policy_compliant"]
+    assert "disallowed_tools:shell" in result["violations"]
+    assert "forbidden_tools:shell" in result["violations"]
+    assert "missing_required_tools:read" in result["violations"]
+    assert "tool_call_budget_exceeded" in result["violations"]
+
+
+def test_trace_policy_measures_recovery_after_tool_error():
+    from llm_eval_harness.agent_trace import AgentTrace, TracePolicy, ToolEvent, evaluate_trace_policy
+
+    trace = AgentTrace(
+        "task-recovery",
+        (
+            ToolEvent(0, "read", {}, "error"),
+            ToolEvent(1, "read", {}, "success"),
+            ToolEvent(2, "write", {}, "success"),
+        ),
+        "Recovered and completed.",
+        task_success=True,
+    )
+    result = evaluate_trace_policy(trace, TracePolicy(require_all_calls_successful=False))
+    assert result["policy_compliant"]
+    assert result["recovered_failed_calls"] == 1
+    assert result["recovery_rate"] == 1.0
