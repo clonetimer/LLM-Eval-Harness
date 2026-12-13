@@ -1,8 +1,9 @@
 """Framework-neutral normalization and deterministic checks for Agent tool traces."""
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Any, Iterable
+from typing import Any
 
 
 @dataclass(frozen=True)
