@@ -1,10 +1,11 @@
 """Versioned, per-item audit records and deterministic aggregation."""
 from __future__ import annotations
 
+import json
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 from hashlib import sha256
-import json
-from typing import Any, Iterable
+from typing import Any
 
 
 def content_hash(value: str) -> str:
