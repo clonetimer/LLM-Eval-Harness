@@ -1,22 +1,31 @@
 # Roadmap
 
 ## P0 — Foundation and Inspect AI integration
-- Normalize the Gold-first kernel into a reusable Python package.
-- Define dataset, case, rubric, metric, run manifest, per-item result, and publication contracts.
-- Implement Inspect AI scorer adapters for deterministic Gold and rubric/judge results.
-- Add agent trajectory normalization and task-level scoring.
-- Establish CI, examples, and reproducible smoke tests.
 
-**Exit gate:** clean install, core tests, Inspect runtime smoke, content example, agent example, audit export, and publish-gate negative test all pass.
+**Completed in the current Draft PR**
+- Project charter, architecture, and integration boundaries.
+- Initial audit record and deterministic aggregation with explicit scored/unscored/error states.
+- Rubric definitions, weighted scoring, evidence quote verification, and independent-family judge panel reduction.
+- Framework-neutral Agent tool trace normalization and deterministic tool outcome metrics.
+- Inspect AI deterministic Gold exact-match Scorer adapter.
+- CI core and Inspect integration jobs; Inspect AI 0.3.297 is pinned as an optional dependency.
+
+**Still required before P0 can close**
+- Migrate the complete original `gold_first_eval` kernel: contract, metric registry, scoring, leakage, provenance, board, pipeline, PHM pack, CLI, and original regression suite.
+- Preserve and reconcile the original `uv.lock` with the Inspect AI optional dependency; the current pyproject pins the Inspect version but does not yet provide a complete transitive lock for every supported platform.
+- Run an end-to-end Inspect task with a configured model provider, export the Inspect log, and verify the per-item audit export and publication gate.
+- Add integration tests for negative Gold cases, invalid targets, and scorer error handling.
+
+**Exit gate:** full legacy kernel regression passes; clean install; pinned dependency resolution; Inspect runtime task succeeds; content and Agent examples execute; per-item audit and aggregation reproduce; publish-gate negative tests pass.
 
 ## P1 — General content evaluation
-- Versioned rubrics and criterion-level anchors.
-- Deterministic checks, evidence/citation validation, and structured output validation.
+- Versioned Rubrics with criterion-level definitions, weights, anchors, and evidence requirements.
+- Deterministic checks and evidence/citation validation.
 - LLM-as-a-Judge adapter with blinded pairwise and pointwise protocols.
-- Two-judge disagreement detection and adjudication queue.
+- Independent judge panel, disagreement detection, and adjudication queue.
 - Human anchor set and calibration report.
 
-**Exit gate:** every criterion has an operational definition, scoring anchors, evidence policy, and missing-data behavior.
+**Current implementation slice:** rubric contracts, weighted aggregation, evidence quote verification, and conservative two-family judge reduction are present. Provider-backed judge calls and human calibration are not implemented.
 
 ## P2 — Agent task evaluation
 - Inspect task/solver/scorer interoperability.
@@ -24,7 +33,7 @@
 - Task success, constraint adherence, recovery, and trajectory metrics.
 - Environment-aware task fixtures and reproducible replay metadata.
 
-**Exit gate:** successful, failed, unsafe, and partially completed trajectories are distinguished in item-level records.
+**Current implementation slice:** framework-neutral ordered tool events and success/error/rejected/unknown outcome accounting are present. Inspect-native trajectory extraction, replay, and end-to-end Agent tasks remain open.
 
 ## P3 — Analysis and reporting
 - Per-item audit viewer data model and machine-readable reports.
