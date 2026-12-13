@@ -114,3 +114,59 @@ def test_pairwise_randomization_rejects_duplicate_candidates():
             pair_id="p", candidate_a_id="same", candidate_b_id="same",
             response_a="A", response_b="B", seed=1,
         )
+
+
+def test_judge_panel_rejects_evidence_not_present_in_candidate_response():
+    async def run():
+        async def call(_request):
+            return {
+                "score": 0.95,
+                "rationale": "Looks supported.",
+                "evidence": ["fabricated quotation"],
+            }
+
+        backend = CallableJudgeBackend("j1", "family-a", call)
+        request = JudgeRequest(
+            "c1", "question", "actual response text", "r", "1",
+            "evidence", "Evidence support", evidence_required=True,
+        )
+        return await run_judge_panel(request, [backend])
+
+    with pytest.raises(ValueError, match="not present"):
+        asyncio.run(run())
+
+
+def test_judge_panel_rejects_missing_required_evidence():
+    async def run():
+        async def call(_request):
+            return {"score": 0.8, "rationale": "Supported.", "evidence": []}
+
+        backend = CallableJudgeBackend("j1", "family-a", call)
+        request = JudgeRequest(
+            "c1", "question", "response with evidence", "r", "1",
+            "evidence", "Evidence support", evidence_required=True,
+        )
+        return await run_judge_panel(request, [backend])
+
+    with pytest.raises(ValueError, match="omitted required evidence"):
+        asyncio.run(run())
+
+
+def test_judge_panel_accepts_verifiable_evidence_quote():
+    async def run():
+        async def call(_request):
+            return {
+                "score": 0.8,
+                "rationale": "The cited phrase supports the claim.",
+                "evidence": ["supported phrase"],
+            }
+
+        backend = CallableJudgeBackend("j1", "family-a", call)
+        request = JudgeRequest(
+            "c1", "question", "This is a supported phrase in the answer.", "r", "1",
+            "evidence", "Evidence support", evidence_required=True,
+        )
+        return await run_judge_panel(request, [backend])
+
+    result = asyncio.run(run())
+    assert result[0].evidence == ("supported phrase",)
