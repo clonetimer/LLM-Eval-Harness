@@ -121,3 +121,28 @@ No merge to `main` or public release until P0 exit criteria pass.
 ### Current scope boundary
 - P1–P3 remain implementation slices, not final research-grade acceptance.
 - The original Gold-first source migration and CI integration remain separate P0 blockers.
+
+
+## P1–P3 reliability follow-up — 2026-12-13
+
+### P1
+- Added regularized Bradley–Terry ranking from pairwise outcomes.
+- Symmetric pseudo-win prior handles complete-separation cases where the unregularized MLE diverges.
+- Disconnected comparison graphs are rejected as non-identifiable.
+- Pairwise crossover decision and judge evidence quote validation remain in place.
+
+### P2
+- Inspect message extraction now handles nested tool-call collections and correlates tool results using `tool_call_id`.
+- Strict all-calls-success policy fails closed on `unknown` outcomes as well as explicit errors/rejections.
+- Recovery requires a later successful retry of the same tool with matching arguments.
+- Agent traces can carry environment-observed side effects; task policies can require explicit effects.
+
+### P3
+- Added paired stratified bootstrap model comparison using case-level paired deltas.
+- Strata are predeclared and must cover exactly the same case IDs as both model score sets.
+- Existing Holm correction and run compatibility checks remain available.
+
+### CI
+- Earlier P1/P2/P3 follow-up had one Core failure: unregularized Bradley–Terry does not have a finite MLE under complete separation.
+- Added a symmetric pseudo-win prior to make the estimator finite for observed pairs.
+- The regularized solver and new P1–P3 tests are awaiting the current CI run; no acceptance claim until that run completes.
