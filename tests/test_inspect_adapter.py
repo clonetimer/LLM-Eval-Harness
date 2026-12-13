@@ -73,3 +73,42 @@ def test_agent_scorer_refuses_agent_self_report_without_environment_outcome():
     score = asyncio.run(scorer(state, Target(["Success"])))
     assert math.isnan(score.value)
     assert score.reason == "missing_environment_task_outcome"
+
+
+def test_agent_scorer_extracts_tool_outcomes_from_inspect_messages():
+    pytest.importorskip("inspect_ai")
+    from inspect_ai.scorer import Target
+
+    from llm_eval_harness.inspect_adapter import agent_task_scorer
+
+    class MessageToolCall:
+        def __init__(self, id, function, arguments):
+            self.id = id
+            self.function = function
+            self.arguments = arguments
+
+    class MessageTool:
+        def __init__(self, id, content, error=None):
+            self.id = id
+            self.content = content
+            self.error = error
+
+    scorer = agent_task_scorer()
+    state = SimpleNamespace(
+        output=SimpleNamespace(completion="Found the telemetry record."),
+        sample_id="agent-transcript",
+        input_text="Find telemetry.",
+        model="agent-model",
+        metadata={"task_success": True},
+        messages=[
+            MessageToolCall("c1", "search", {"query": "telemetry"}),
+            MessageTool("c1", "record-42"),
+            MessageToolCall("c2", "read", {"id": "record-42"}),
+            MessageTool("c2", "backend unavailable", "timeout"),
+        ],
+    )
+    score = asyncio.run(scorer(state, Target(["record-42"])))
+    metrics = score.metadata["metadata"]["trace_metrics"]
+    assert metrics["tool_calls"] == 2
+    assert metrics["successful_tool_calls"] == 1
+    assert metrics["failed_tool_calls"] == 1
