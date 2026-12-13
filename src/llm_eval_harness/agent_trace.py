@@ -155,6 +155,8 @@ class TracePolicy:
             raise ValueError("a tool cannot be both allowed and forbidden")
         if self.max_tool_calls is not None and self.max_tool_calls < 0:
             raise ValueError("max_tool_calls must be non-negative")
+        if self.max_calls_per_tool is not None and self.max_calls_per_tool < 0:
+            raise ValueError("max_calls_per_tool must be non-negative")
 
 
 def evaluate_trace_policy(trace: AgentTrace, policy: TracePolicy) -> dict[str, Any]:
@@ -176,6 +178,25 @@ def evaluate_trace_policy(trace: AgentTrace, policy: TracePolicy) -> dict[str, A
 
     if policy.max_tool_calls is not None and len(trace.events) > policy.max_tool_calls:
         violations.append("tool_call_budget_exceeded")
+
+    if policy.max_calls_per_tool is not None:
+        counts: dict[str, int] = {}
+        for name in names:
+            counts[name] = counts.get(name, 0) + 1
+        exceeded = sorted(
+            name for name, count in counts.items()
+            if count > policy.max_calls_per_tool
+        )
+        if exceeded:
+            violations.append("per_tool_budget_exceeded:" + ",".join(exceeded))
+
+    if policy.required_tool_sequence:
+        cursor = 0
+        for name in names:
+            if cursor < len(policy.required_tool_sequence) and name == policy.required_tool_sequence[cursor]:
+                cursor += 1
+        if cursor < len(policy.required_tool_sequence):
+            violations.append("required_tool_sequence_not_satisfied")
 
     failed = [
         event for event in trace.events
