@@ -30,3 +30,27 @@ jobs:
       - run: python -m pip install -e ".[dev,inspect]"
       - run: python -c "import inspect_ai; print('Inspect AI import OK')"
       - run: pytest -m inspect
+
+  provider-adapter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -e ".[dev,providers]"
+      - run: ruff check src tests
+      - run: pytest tests/test_providers.py
+
+  dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -e ".[dev,dashboard]"
+      - run: python -m compileall -q src/llm_eval_harness
+      - run: pytest tests/test_cli.py tests/test_report.py
