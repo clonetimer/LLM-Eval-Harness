@@ -28,6 +28,15 @@ def test_unscored_is_not_zero_and_coverage_is_explicit():
     assert summary["n_unscored"] == 1
 
 
+def test_audit_records_input_and_output_fingerprints():
+    row = ItemAudit(
+        case_id="c1", model="m1", input_text="question", output="answer",
+        rubric_version="r1", scorer_version="s1", status="scored", score=1.0,
+    )
+    assert row.to_dict()["input_sha256"]
+    assert row.to_dict()["output_sha256"]
+
+
 def test_publish_gate_blocks_missing_coverage():
     ok, reasons = publish_gate([record(), record("c2", status="unscored")])
     assert not ok
@@ -56,6 +65,32 @@ def test_rubric_requires_exact_criterion_coverage():
     assert result.status == "unscored"
     assert result.score is None
     assert result.coverage == approx(2 / 3)
+
+
+def test_evidence_required_criterion_cannot_score_without_verifiable_quote():
+    rubric = Rubric("content", "1", (
+        Criterion("evidence", "Evidence support", 1, requires_evidence=True),
+    ))
+    result = score_rubric(
+        rubric,
+        [CriterionResult("evidence", "scored", 1.0, (Evidence("invented quote", "source-a"),))],
+        evidence_sources={"source-a": "This is the actual source."},
+    )
+    assert result.status == "unscored"
+    assert result.score is None
+
+
+def test_evidence_required_criterion_scores_with_verified_quote():
+    rubric = Rubric("content", "1", (
+        Criterion("evidence", "Evidence support", 1, requires_evidence=True),
+    ))
+    result = score_rubric(
+        rubric,
+        [CriterionResult("evidence", "scored", 1.0, (Evidence("actual source", "source-a"),))],
+        evidence_sources={"source-a": "This is the actual source."},
+    )
+    assert result.status == "scored"
+    assert result.score == 1.0
 
 
 def test_rubric_weighted_score_is_reproducible():
