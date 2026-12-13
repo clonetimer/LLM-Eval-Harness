@@ -21,8 +21,12 @@ class ItemAudit:
     scorer_version: str
     status: str
     score: float | None
+    input_text: str = ""
     evidence: tuple[str, ...] = ()
     rationale: str = ""
+    generation_config: dict[str, Any] = field(default_factory=dict)
+    judge_id: str | None = None
+    judge_family: str | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -37,12 +41,17 @@ class ItemAudit:
             raise ValueError("unscored/error records must not carry a numeric score")
 
     @property
+    def input_sha256(self) -> str:
+        return content_hash(self.input_text)
+
+    @property
     def output_sha256(self) -> str:
         return content_hash(self.output)
 
     def to_dict(self) -> dict[str, Any]:
         result = asdict(self)
         result["evidence"] = list(self.evidence)
+        result["input_sha256"] = self.input_sha256
         result["output_sha256"] = self.output_sha256
         return result
 
