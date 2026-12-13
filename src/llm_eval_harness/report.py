@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from html import escape
 from collections.abc import Iterable
+from html import escape
 
 from .audit import ItemAudit, aggregate
 
