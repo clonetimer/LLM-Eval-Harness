@@ -53,3 +53,40 @@ def paired_model_comparison(
         "confidence_high": high,
         "confidence": confidence,
     }
+
+
+def cohen_kappa(ratings_a: Sequence[str], ratings_b: Sequence[str]) -> float:
+    if not ratings_a or len(ratings_a) != len(ratings_b):
+        raise ValueError("kappa requires equally sized non-empty rating sets")
+    labels = set(ratings_a) | set(ratings_b)
+    observed = sum(a == b for a, b in zip(ratings_a, ratings_b, strict=True)) / len(ratings_a)
+    expected = sum(
+        (ratings_a.count(label) / len(ratings_a))
+        * (ratings_b.count(label) / len(ratings_b))
+        for label in labels
+    )
+    if expected == 1:
+        return 1.0 if observed == 1 else 0.0
+    return (observed - expected) / (1 - expected)
+
+
+def subgroup_summary(
+    scores: Sequence[float],
+    groups: Sequence[str],
+) -> dict[str, dict[str, float | int]]:
+    if not scores or len(scores) != len(groups):
+        raise ValueError("subgroup analysis requires equally sized non-empty scores and groups")
+    grouped: dict[str, list[float]] = {}
+    for score, group in zip(scores, groups, strict=True):
+        if not 0 <= score <= 1:
+            raise ValueError("scores must be in [0, 1]")
+        grouped.setdefault(group, []).append(score)
+    return {
+        group: {
+            "n": len(values),
+            "mean": sum(values) / len(values),
+            "minimum": min(values),
+            "maximum": max(values),
+        }
+        for group, values in sorted(grouped.items())
+    }
