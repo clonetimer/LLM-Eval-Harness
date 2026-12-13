@@ -72,6 +72,6 @@ def load_rubric(path: str | Path) -> Rubric:
 
 def dump_rubric(rubric: Rubric, path: str | Path) -> None:
     Path(path).write_text(
-        json.dumps(rubric_to_dict(rubric), ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(rubric_to_dict(rubric), ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
