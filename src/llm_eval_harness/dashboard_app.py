@@ -7,7 +7,7 @@ import json
 import pandas as pd
 import streamlit as st
 
-from llm_eval_harness import analysis, audit
+from llm_eval_harness import analysis, audit, rubric_io
 
 
 st.set_page_config(page_title="LLM Evaluation Workbench", layout="wide")
@@ -44,6 +44,33 @@ for line_number, line in enumerate(uploaded.getvalue().decode("utf-8").splitline
 if not records:
     st.error("No audit records were found.")
     st.stop()
+
+rubric_upload = st.sidebar.file_uploader("Optional Rubric JSON", type=["json"])
+if rubric_upload is not None:
+    try:
+        rubric_payload = json.loads(rubric_upload.getvalue().decode("utf-8"))
+        rubric = rubric_io.rubric_from_dict(rubric_payload)
+        st.sidebar.success(f"Rubric validated: {rubric.rubric_id} v{rubric.version}")
+        st.subheader("Rubric preview")
+        rubric_table = pd.DataFrame([{
+            "criterion": criterion.criterion_id,
+            "description": criterion.description,
+            "weight": criterion.weight,
+            "requires_evidence": criterion.requires_evidence,
+            "anchors": " | ".join(criterion.anchors),
+        } for criterion in rubric.criteria])
+        st.dataframe(rubric_table, use_container_width=True, hide_index=True)
+        normalized = json.dumps(
+            rubric_io.rubric_to_dict(rubric), ensure_ascii=False, indent=2
+        )
+        st.download_button(
+            "Download validated Rubric JSON",
+            normalized.encode("utf-8"),
+            f"{rubric.rubric_id}-{rubric.version}.json",
+            "application/json",
+        )
+    except (ValueError, TypeError, UnicodeDecodeError) as exc:
+        st.sidebar.error(f"Invalid Rubric: {exc}")
 
 models = sorted({row.model for row in records})
 selected_models = st.sidebar.multiselect("Models", models, default=models)
