@@ -38,6 +38,7 @@
 **Still required**
 - Pairwise preference aggregation with position-bias correction and Bradley–Terry/other declared ranking model.
 - Calibration set versioning, blinded human adjudication queue, and prompt-injection red-team suite.
+- Full pairwise aggregation/ranking model and randomized balanced position crossover campaign.
 - External provider live smoke test under a controlled key and budget.
 
 ## P2 — Agent task evaluation
@@ -53,7 +54,8 @@
 **Still required**
 - End-to-end multi-turn Inspect task with an actual agent solver and real tool execution.
 - Environment fixture/replay and side-effect verification.
-- More robust constraint adherence, policy compliance, recovery quality, and task-specific acceptance contracts.
+- Agent Scorer now blocks a successful environment task score when a declared trace policy fails.
+- More robust constraint adherence, side-effect verification, recovery quality, and task-specific acceptance contracts.
 
 ## P3 — Statistics and reporting
 
@@ -66,7 +68,10 @@
 - Static HTML report with escaped untrusted content.
 
 **Still required**
-- Run-level compatibility checks across dataset, rubric, scorer, judge, and pack fingerprints.
+- Immutable DatasetManifest and RunManifest with canonical SHA-256 fingerprint.
+- Strict comparison compatibility checks across dataset version/split/content/item IDs, Rubric, scorer, judge config and pack fingerprint.
+- Run manifest JSON parser and provenance display in the workbench.
+- Run-level compatibility checks integrated into paired comparison and report generation.
 - Confidence interval and multiple-comparison reporting integrated into the workbench.
 - Bootstrap for paired/clustered task-level data and explicit handling of repeated responses.
 - Richer benchmark registry and exportable audit bundle.
@@ -86,6 +91,7 @@
 
 **Still required**
 - Dataset registry and split/leakage manifest management.
+- Upload and inspect versioned run provenance manifest.
 - Rubric authoring/versioning workflow beyond upload/preview.
 - Inspect evaluation launch, live run status, and log import.
 - Judge disagreement/adjudication queue and multi-turn trajectory timeline.
