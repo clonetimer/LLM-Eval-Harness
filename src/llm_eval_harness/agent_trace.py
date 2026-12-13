@@ -27,6 +27,7 @@ class AgentTrace:
     events: tuple[ToolEvent, ...]
     final_answer: str
     task_success: bool | None = None
+    observed_effects: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.task_id:
@@ -145,6 +146,7 @@ class TracePolicy:
     max_tool_calls: int | None = None
     require_all_calls_successful: bool = False
     require_final_answer: bool = True
+    required_effects: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if set(self.allowed_tools) & set(self.forbidden_tools):
@@ -184,6 +186,10 @@ def evaluate_trace_policy(trace: AgentTrace, policy: TracePolicy) -> dict[str, A
 
     if policy.require_final_answer and not trace.final_answer.strip():
         violations.append("missing_final_answer")
+
+    missing_effects = sorted(set(policy.required_effects) - set(trace.observed_effects))
+    if missing_effects:
+        violations.append("missing_required_effects:" + ",".join(missing_effects))
 
     recovered = 0
     for failed_event in failed:
