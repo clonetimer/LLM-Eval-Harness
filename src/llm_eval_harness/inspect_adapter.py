@@ -3,7 +3,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from .agent_trace import AgentTrace, extract_inspect_tool_events, normalize_tool_events, score_trace
+from .agent_trace import (
+    AgentTrace,
+    TracePolicy,
+    evaluate_trace_policy,
+    extract_inspect_tool_events,
+    normalize_tool_events,
+    score_trace,
+)
 from .audit import ItemAudit, content_hash
 
 
@@ -80,6 +87,12 @@ def agent_task_scorer():
                 task_success=task_success,
             )
             trace_metrics = score_trace(trace)
+            policy_data = metadata.get("trace_policy")
+            policy_metrics = None
+            if policy_data is not None:
+                if not isinstance(policy_data, dict):
+                    raise TypeError("trace_policy metadata must be an object")
+                policy_metrics = evaluate_trace_policy(trace, TracePolicy(**policy_data))
             audit = ItemAudit(
                 case_id=str(getattr(state, "sample_id", "unknown")),
                 model=str(getattr(state, "model", "inspect-model")),
@@ -90,7 +103,11 @@ def agent_task_scorer():
                 status="scored",
                 score=1.0 if task_success else 0.0,
                 rationale="Task outcome is supplied by the evaluation environment, not self-reported by the agent.",
-                metadata={"trace_metrics": trace_metrics, "tool_events": metadata.get("tool_events", [])},
+                metadata={
+                    "trace_metrics": trace_metrics,
+                    "trace_policy_metrics": policy_metrics,
+                    "tool_events": metadata.get("tool_events", []),
+                },
             )
             return Score(
                 value=audit.score,
