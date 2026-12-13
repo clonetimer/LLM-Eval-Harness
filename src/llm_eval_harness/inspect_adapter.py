@@ -24,6 +24,7 @@ def gold_exact_scorer():
                 case_id=case_id,
                 model=str(getattr(state, "model", "inspect-model")),
                 output=output,
+                input_text=str(getattr(state, "input_text", "")),
                 rubric_version="gold-exact/1",
                 scorer_version="gold-exact/1",
                 status="scored",
