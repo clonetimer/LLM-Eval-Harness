@@ -15,9 +15,6 @@ dependencies = ["numpy>=2.0,<3"]
 inspect = ["inspect-ai==0.3.297"]
 dev = ["pytest>=8.0,<9", "pytest-cov>=5.0,<7", "ruff>=0.6,<1"]
 
-[project.scripts]
-llm-eval = "gold_first_eval.cli:main"
-
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
