@@ -171,3 +171,43 @@ def paired_stratified_model_comparison(
         "confidence": confidence,
         "n_strata": len(set(strata)),
     }
+
+
+def paired_permutation_test(
+    model_a: dict[str, float],
+    model_b: dict[str, float],
+    *,
+    permutations: int = 10_000,
+    seed: int = 0,
+) -> dict[str, float | int]:
+    """Two-sided paired sign-flip randomization test for mean score difference."""
+    if not model_a or set(model_a) != set(model_b):
+        raise ValueError("paired permutation test requires identical, non-empty case ids")
+    if permutations < 100:
+        raise ValueError("permutations must be at least 100")
+    deltas = [model_b[key] - model_a[key] for key in sorted(model_a)]
+    observed = abs(sum(deltas) / len(deltas))
+    rng = random.Random(seed)
+    extreme = 0
+    for _ in range(permutations):
+        permuted = sum(delta if rng.getrandbits(1) else -delta for delta in deltas) / len(deltas)
+        if abs(permuted) >= observed - 1e-15:
+            extreme += 1
+    p_value = (extreme + 1) / (permutations + 1)
+    mean_delta = sum(deltas) / len(deltas)
+    if len(deltas) > 1:
+        mean = mean_delta
+        variance = sum((value - mean) ** 2 for value in deltas) / (len(deltas) - 1)
+        standard_deviation = variance ** 0.5
+        effect_size = mean_delta / standard_deviation if standard_deviation else (
+            float("inf") if mean_delta > 0 else float("-inf") if mean_delta < 0 else 0.0
+        )
+    else:
+        effect_size = 0.0
+    return {
+        "n_pairs": len(deltas),
+        "mean_delta_b_minus_a": mean_delta,
+        "cohen_dz": effect_size,
+        "p_value_two_sided": p_value,
+        "permutations": permutations,
+    }
