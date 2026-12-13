@@ -196,3 +196,26 @@ def test_bradley_terry_rejects_disconnected_comparison_graph():
             ["a", "b", "c"],
             [PairwiseOutcome("1", "a", "b", "left")],
         )
+
+
+def test_adjudication_queue_selects_only_large_disagreements():
+    from llm_eval_harness.calibration import build_adjudication_queue
+
+    queue = build_adjudication_queue([
+        ("c1", "correctness", [0.9, 0.85], ["quote a"]),
+        ("c2", "evidence", [0.1, 0.8], ["quote b"]),
+    ], disagreement_threshold=0.25)
+    assert len(queue) == 1
+    assert queue[0].case_id == "c2"
+    assert queue[0].reason == "score_spread_exceeds_threshold"
+
+
+def test_calibration_report_can_be_stratified_by_criterion():
+    from llm_eval_harness.calibration import Anchor, calibration_by_criterion
+
+    report = calibration_by_criterion([
+        Anchor("c1", "correctness", 1.0, 0.9),
+        Anchor("c2", "evidence", 0.0, 0.2),
+    ])
+    assert report["correctness"]["n_anchors"] == 1
+    assert report["evidence"]["mean_absolute_error"] == pytest.approx(0.2)
